@@ -29,6 +29,8 @@ public class ObrigacaoModelo {
     @Column(name = "ufs_aplicaveis") private String ufsAplicaveis;
     @Column(name = "cnaes_aplicaveis") private String cnaesAplicaveis;
     @Column(name = "responsavel_padrao_id") private Long responsavelPadraoId;
+    /** Expressão regular que identifica o recibo desta obrigação no texto do PDF (vazia: palavras-chave pelo nome). */
+    @Column(name = "padrao_recibo") private String padraoRecibo;
     private boolean ativo = true;
     @Column(name = "criado_em", insertable = false, updatable = false) private Instant criadoEm;
 }

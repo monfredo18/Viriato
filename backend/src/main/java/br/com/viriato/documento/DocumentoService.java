@@ -116,6 +116,42 @@ public class DocumentoService {
         }
     }
 
+    /**
+     * Anexo feito pelo sistema (motor de recibos), sem autor: confere o conteúdo, guarda na árvore arquivística e, se informado,
+     * cumpre o requisito de documento da etapa. Nasce em guarda legal (recibo de transmissão).
+     */
+    @Transactional
+    public Documento anexarAutomatico(Processo processo, String nomeOriginal, byte[] bytes, Long requisitoId, String categoria) {
+        String nome = limparNome(nomeOriginal);
+        String tipo = validarBytes(nome, bytes);
+        var hoje = br.com.viriato.comum.Datas.hoje();
+        int ano = processo.getCompetenciaAno() != null ? processo.getCompetenciaAno() : hoje.getYear();
+        int mes = processo.getCompetenciaMes() != null ? processo.getCompetenciaMes() : hoje.getMonthValue();
+        String chave = arvore.chave(processo.getTenantId(), processo.getClienteId(), ano, mes, processo.getSetorId(), processo.getId(), nome);
+        storage.salvar(chave, new java.io.ByteArrayInputStream(bytes), bytes.length, tipo);
+        Documento d = new Documento();
+        d.setTenantId(processo.getTenantId());
+        d.setProcessoId(processo.getId());
+        d.setNomeOriginal(nome);
+        d.setChaveS3(chave);
+        d.setContentType(tipo);
+        d.setTamanho(bytes.length);
+        d.setAutomatico(true);
+        d.setRequisitoId(requisitoId);
+        d.setClienteId(processo.getClienteId());
+        d.setSetorId(processo.getSetorId());
+        d.setAno(ano);
+        d.setMes(mes);
+        d.setCategoria(categoria);
+        d.setGuardaLegal(true);
+        try {
+            return repo.save(d);
+        } catch (RuntimeException e) {
+            storage.remover(chave);
+            throw e;
+        }
+    }
+
     /** Confere extensão e conteúdo (magic bytes) e passa o arquivo pelo antivírus; devolve o tipo a gravar. Reaproveitável por outros módulos. */
     public String validarConteudo(String nome, MultipartFile arquivo) throws IOException {
         byte[] inicio;

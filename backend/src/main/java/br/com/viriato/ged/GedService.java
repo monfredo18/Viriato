@@ -34,9 +34,9 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Service
 public class GedService {
-    static final Set<String> CATEGORIAS = Set.of("GUIA", "RECIBO", "EXTRATO", "XML", "CONTRATO", "FICHA", "OUTRO");
+    static final Set<String> CATEGORIAS = Set.of("GUIA", "RECIBO", "EXTRATO", "XML", "CONTRATO", "FICHA", "CERTIDAO", "OUTRO");
     /** Categorias fiscais e comprovantes: nascem em guarda legal (a pessoa pode desmarcar ao enviar). */
-    static final Set<String> COM_GUARDA = Set.of("GUIA", "RECIBO", "XML", "EXTRATO");
+    static final Set<String> COM_GUARDA = Set.of("GUIA", "RECIBO", "XML", "EXTRATO", "CERTIDAO");
 
     public record PastaDto(Integer ano, Integer mes, Long setorId, String setorNome, long quantidade, long bytes) {}
     public record GedDocumentoDto(Long id, String nome, String categoria, long tamanho, Integer ano, Integer mes, Long setorId, String setorNome, Long processoId,

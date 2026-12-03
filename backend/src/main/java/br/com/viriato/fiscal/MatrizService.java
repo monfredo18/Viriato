@@ -38,11 +38,11 @@ public class MatrizService {
 
     public record ModeloReq(String nome, Long entregaId, Periodicidade periodicidade, ModoVencimento modoVencimento, Integer diaVencimento, Integer mesesDefasagem,
                             List<Integer> mesesAplicaveis, RegraDiaUtil regraDiaUtil, Esfera esfera, List<RegimeTributario> regimesAplicaveis,
-                            List<String> ufsAplicaveis, List<String> cnaesAplicaveis, Long responsavelPadraoId, Boolean ativo, List<Long> dependeDeModeloIds) {}
+                            List<String> ufsAplicaveis, List<String> cnaesAplicaveis, Long responsavelPadraoId, Boolean ativo, List<Long> dependeDeModeloIds, String padraoRecibo) {}
 
     public record ModeloDto(Long id, String nome, Long entregaId, String entregaNome, Long setorId, Periodicidade periodicidade, ModoVencimento modoVencimento, Integer diaVencimento,
                             int mesesDefasagem, List<Integer> mesesAplicaveis, RegraDiaUtil regraDiaUtil, Esfera esfera, List<RegimeTributario> regimesAplicaveis,
-                            List<String> ufsAplicaveis, List<String> cnaesAplicaveis, Long responsavelPadraoId, boolean ativo, List<Long> dependeDeModeloIds, long empresasVinculadas) {}
+                            List<String> ufsAplicaveis, List<String> cnaesAplicaveis, Long responsavelPadraoId, boolean ativo, List<Long> dependeDeModeloIds, long empresasVinculadas, String padraoRecibo) {}
 
     /** Modelo de partida (catálogo): a pessoa escolhe a entrega e confere os prazos com a legislação vigente. */
     public record ItemCatalogo(String nome, Periodicidade periodicidade, ModoVencimento modoVencimento, Integer diaVencimento, int mesesDefasagem, List<Integer> mesesAplicaveis,
@@ -166,6 +166,14 @@ public class MatrizService {
             List<String> cs = r.cnaesAplicaveis().stream().map(c -> c.replaceAll("\\D", "")).filter(c -> !c.isEmpty()).toList();
             if (cs.stream().anyMatch(c -> c.length() > 7)) throw new NegocioException("CNAE com mais de 7 dígitos");
             m.setCnaesAplicaveis(cs.isEmpty() ? null : escrever(cs));
+        }
+        if (r.padraoRecibo() != null) {
+            String pr = r.padraoRecibo().trim();
+            if (pr.length() > 500) throw new NegocioException("O padrão do recibo deve ter até 500 caracteres");
+            if (!pr.isEmpty()) {
+                try { java.util.regex.Pattern.compile(pr); } catch (java.util.regex.PatternSyntaxException e) { throw new NegocioException("O padrão do recibo não é uma expressão regular válida"); }
+            }
+            m.setPadraoRecibo(pr.isEmpty() ? null : pr);
         }
         if (r.responsavelPadraoId() != null) {
             usuarios.findByIdAndTenantId(r.responsavelPadraoId(), tenantId).filter(br.com.viriato.usuario.Usuario::isAtivo).orElseThrow(() -> new NegocioException("O responsável padrão precisa ser um funcionário ativo"));
@@ -331,6 +339,6 @@ public class MatrizService {
         long vinc = vinculos.findByModeloIdAndTenantIdAndAtivoTrue(m.getId(), m.getTenantId()).size();
         return new ModeloDto(m.getId(), m.getNome(), m.getEntregaId(), e == null ? null : e.getNome(), e == null ? null : e.getSetorDonoId(), m.getPeriodicidade(), m.getModoVencimento(),
                 m.getDiaVencimento(), m.getMesesDefasagem(), meses, m.getRegraDiaUtil(), m.getEsfera(), regimes, lista(m.getUfsAplicaveis()), lista(m.getCnaesAplicaveis()),
-                m.getResponsavelPadraoId(), m.isAtivo(), deps, vinc);
+                m.getResponsavelPadraoId(), m.isAtivo(), deps, vinc, m.getPadraoRecibo());
     }
 }

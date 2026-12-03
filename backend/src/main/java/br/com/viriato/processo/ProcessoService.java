@@ -547,6 +547,12 @@ public class ProcessoService {
      */
     @Transactional
     public Long criarAutomatico(Long tid, Cliente cliente, Entrega entrega, Long responsavelId, LocalDate prazo, int ano, int mes, Long modeloId, String nomeObrigacao) {
+        return criarAutomatico(tid, cliente, entrega, responsavelId, prazo, ano, mes, modeloId, nomeObrigacao, "Gerado automaticamente pela matriz tributária (competência %02d/%d)".formatted(mes, ano));
+    }
+
+    /** Igual, dizendo no histórico quem gerou o processo (matriz tributária, certidão, caixa postal...). */
+    @Transactional
+    public Long criarAutomatico(Long tid, Cliente cliente, Entrega entrega, Long responsavelId, LocalDate prazo, int ano, int mes, Long modeloId, String nomeObrigacao, String origem) {
         if (!entrega.isAtivo()) throw new NegocioException("A entrega \"" + entrega.getNome() + "\" está inativa");
         if (entrega.getSetorDonoId() == null) throw new NegocioException("A entrega \"" + entrega.getNome() + "\" não pertence a um setor");
         Setor setor = cadastros.setorAtivo(tid, entrega.getSetorDonoId());
@@ -572,7 +578,7 @@ public class ProcessoService {
         p.setCompetenciaMes(mes);
         p.setObrigacaoModeloId(modeloId);
         p = processos.save(p);
-        registrar(p, null, "CRIADO", null, inicial.getNome(), "Gerado automaticamente pela matriz tributária (competência " + competencia + ")");
+        registrar(p, null, "CRIADO", null, inicial.getNome(), origem);
         eventos.publishEvent(new AutomacaoEvento(tid, p.getId(), EventoAutomacao.ENTRAR_ETAPA, inicial.getId(), null));
         return p.getId();
     }

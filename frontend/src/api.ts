@@ -52,6 +52,7 @@ export const api = {
   put: <T,>(p: string, data: unknown) => request<T>(p, { method: 'PUT', body: body(data) }),
   patch: <T,>(p: string, data: unknown) => request<T>(p, { method: 'PATCH', body: body(data) }),
   upload: <T,>(p: string, form: FormData) => request<T>(p, { method: 'POST', body: form }),
+  uploadPut: <T,>(p: string, form: FormData) => request<T>(p, { method: 'PUT', body: form }),
   del: (p: string) => request<void>(p, { method: 'DELETE' }),
   /** Imagem autenticada (foto de perfil): baixa e devolve um endereço local que o <img> consegue usar. */
   async imagem(p: string): Promise<string> {
@@ -173,7 +174,7 @@ export const ROTULO_REGRA: Record<RegraDiaUtil, string> = { MANTER_DATA: 'Manter
 export interface ModeloObrigacao {
   id: number; nome: string; entregaId: number; entregaNome: string | null; setorId: number | null; periodicidade: Periodicidade; modoVencimento: ModoVencimento
   diaVencimento: number | null; mesesDefasagem: number; mesesAplicaveis: number[]; regraDiaUtil: RegraDiaUtil; esfera: Esfera; regimesAplicaveis: Regime[]
-  ufsAplicaveis: string[]; cnaesAplicaveis: string[]; responsavelPadraoId: number | null; ativo: boolean; dependeDeModeloIds: number[]; empresasVinculadas: number
+  ufsAplicaveis: string[]; cnaesAplicaveis: string[]; responsavelPadraoId: number | null; ativo: boolean; dependeDeModeloIds: number[]; empresasVinculadas: number; padraoRecibo: string | null
 }
 export interface ItemCatalogo { nome: string; periodicidade: Periodicidade; modoVencimento: ModoVencimento; diaVencimento: number | null; mesesDefasagem: number; mesesAplicaveis: number[]; regraDiaUtil: RegraDiaUtil; esfera: Esfera; regimesAplicaveis: Regime[]; observacao: string }
 export interface ObrigacaoDaEmpresa { modeloId: number; nome: string; entregaNome: string | null; periodicidade: Periodicidade; esfera: Esfera; vencimento: string; vinculada: boolean; ativa: boolean; compativel: boolean; responsavelId: number | null; personalizado: boolean }
@@ -185,7 +186,7 @@ export const ROTULO_TIPO_CAMPO: Record<TipoCampo, string> = { TEXTO: 'Texto', NU
 export interface CampoExtra { id: number; chave: string; rotulo: string; tipo: TipoCampo; obrigatorio: boolean; opcoes: string[]; ordem: number }
 
 // ---- Fase 4: GED, notas fiscais em XML e consulta à SEFAZ ----
-export const CATEGORIAS_GED = ['GUIA', 'RECIBO', 'EXTRATO', 'XML', 'CONTRATO', 'FICHA', 'OUTRO'] as const
+export const CATEGORIAS_GED = ['GUIA', 'RECIBO', 'EXTRATO', 'XML', 'CONTRATO', 'FICHA', 'CERTIDAO', 'OUTRO'] as const
 export interface PastaGed { ano: number | null; mes: number | null; setorId: number | null; setorNome: string; quantidade: number; bytes: number }
 export interface DocumentoGed { id: number; nome: string; categoria: string | null; tamanho: number; ano: number | null; mes: number | null; setorId: number | null; setorNome: string | null; processoId: number | null; guardaLegal: boolean; arquivado: boolean; criadoEm: string; automatico: boolean }
 export interface NotaXml {
@@ -197,3 +198,20 @@ export interface ResultadoImportacao { lidos: number; importados: number; duplic
 export interface AlertaDocumento { nivel: 'INFO' | 'ALERTA'; mensagem: string }
 export interface EstadoSefaz { habilitado: boolean; ultimoNsu: string; ultimaConsulta: string | null; proximaConsulta: string | null; status: string | null; mensagem: string | null }
 export interface ResultadoSefaz { status: string; mensagem: string | null; importadas: number; duplicadas: number; resumosIgnorados: number; ultimoNsu: string }
+
+// ---- Fase 5: automação fiscal (RPA) ----
+export type SituacaoRecibo = 'ANEXADO_E_AVANCADO' | 'ANEXADO' | 'NAO_ENCONTRADO' | 'AMBIGUO' | 'DUPLICADO' | 'ILEGIVEL' | 'ERRO'
+export interface ItemRecibo { arquivo: string; situacao: SituacaoRecibo; mensagem: string; processoId: number | null; empresa: string | null; obrigacao: string | null; competencia: string | null; etapaAtual: string | null }
+export interface LoteRecibos { total: number; avancados: number; anexados: number; naoEncontrados: number; ambiguos: number; duplicados: number; ilegiveis: number; erros: number; itens: ItemRecibo[] }
+export type EsferaCnd = 'FEDERAL_PGFN' | 'ESTADUAL' | 'MUNICIPAL' | 'FGTS' | 'TRABALHISTA'
+export type SituacaoCnd = 'NEGATIVA' | 'POSITIVA_COM_EFEITO_NEGATIVA' | 'POSITIVA' | 'IRREGULAR_PENDENTE'
+export const ROTULO_ESFERA: Record<EsferaCnd, string> = { FEDERAL_PGFN: 'Federal (PGFN)', ESTADUAL: 'Estadual', MUNICIPAL: 'Municipal', FGTS: 'FGTS', TRABALHISTA: 'Trabalhista' }
+export const ROTULO_SITUACAO_CND: Record<SituacaoCnd, string> = { NEGATIVA: 'Negativa', POSITIVA_COM_EFEITO_NEGATIVA: 'Positiva com efeito de negativa', POSITIVA: 'Positiva', IRREGULAR_PENDENTE: 'Irregular (pendência)' }
+export interface Cnd { id: number; empresaId: number; empresaNome: string; esfera: EsferaCnd; situacao: SituacaoCnd; codigoControle: string | null; dataEmissao: string | null; dataValidade: string | null; dias: number | null; vencida: boolean; critica: boolean; documentoId: number | null; ultimaVerificacao: string | null; processoGeradoId: number | null }
+export interface PainelCnd { criticas: number; aVencer: number; regulares: number; itens: Cnd[] }
+export type Criticidade = 'INFORMATIVA' | 'ALERTA' | 'INTIMACAO_CRITICA'
+export const ROTULO_CRITICIDADE: Record<Criticidade, string> = { INFORMATIVA: 'Informativa', ALERTA: 'Alerta', INTIMACAO_CRITICA: 'Intimação crítica' }
+export interface MensagemFiscal { id: number; empresaId: number; empresaNome: string; origem: string; assunto: string; conteudoResumo: string | null; dataCiencia: string | null; prazoResposta: string | null; criticidade: Criticidade; lida: boolean; processoGeradoId: number | null; criadoEm: string; duplicada: boolean }
+export interface CaixaPostal { naoLidas: number; itens: MensagemFiscal[] }
+export interface ChaveIntegracao { id: number; nome: string; prefixo: string; ativa: boolean; criadoEm: string; ultimoUso: string | null }
+export interface ChaveCriada { chave: ChaveIntegracao; valor: string }

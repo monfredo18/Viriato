@@ -35,9 +35,9 @@ export default function Obrigacoes() {
 // ---------------------------------------------------------------- modelos
 interface Form {
   id: number | null; nome: string; entregaId: string; periodicidade: Periodicidade; modoVencimento: ModoVencimento; diaVencimento: string; mesesDefasagem: string
-  meses: number[]; regraDiaUtil: RegraDiaUtil; esfera: Esfera; regimes: Regime[]; ufs: string; cnaes: string; responsavelId: string; depende: number[]
+  meses: number[]; regraDiaUtil: RegraDiaUtil; esfera: Esfera; regimes: Regime[]; ufs: string; cnaes: string; responsavelId: string; depende: number[]; padraoRecibo: string
 }
-const vazio: Form = { id: null, nome: '', entregaId: '', periodicidade: 'MENSAL', modoVencimento: 'DIA_DO_MES', diaVencimento: '20', mesesDefasagem: '1', meses: TODOS, regraDiaUtil: 'ANTECIPAR_DIA_UTIL', esfera: 'FEDERAL', regimes: [], ufs: '', cnaes: '', responsavelId: '', depende: [] }
+const vazio: Form = { id: null, nome: '', entregaId: '', periodicidade: 'MENSAL', modoVencimento: 'DIA_DO_MES', diaVencimento: '20', mesesDefasagem: '1', meses: TODOS, regraDiaUtil: 'ANTECIPAR_DIA_UTIL', esfera: 'FEDERAL', regimes: [], ufs: '', cnaes: '', responsavelId: '', depende: [], padraoRecibo: '' }
 
 function Modelos() {
   const { ehAdmin } = useAuth()
@@ -64,7 +64,7 @@ function Modelos() {
   const editar = (m: ModeloObrigacao) => setF({
     id: m.id, nome: m.nome, entregaId: String(m.entregaId), periodicidade: m.periodicidade, modoVencimento: m.modoVencimento, diaVencimento: m.diaVencimento ? String(m.diaVencimento) : '',
     mesesDefasagem: String(m.mesesDefasagem), meses: m.mesesAplicaveis, regraDiaUtil: m.regraDiaUtil, esfera: m.esfera, regimes: m.regimesAplicaveis, ufs: m.ufsAplicaveis.join(', '),
-    cnaes: m.cnaesAplicaveis.join(', '), responsavelId: m.responsavelPadraoId ? String(m.responsavelPadraoId) : '', depende: m.dependeDeModeloIds,
+    cnaes: m.cnaesAplicaveis.join(', '), responsavelId: m.responsavelPadraoId ? String(m.responsavelPadraoId) : '', depende: m.dependeDeModeloIds, padraoRecibo: m.padraoRecibo ?? '',
   })
   const alternar = <T,>(lista: T[], v: T) => (lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v])
 
@@ -74,7 +74,7 @@ function Modelos() {
       nome: f.nome, entregaId: Number(f.entregaId), periodicidade: f.periodicidade, modoVencimento: f.modoVencimento,
       diaVencimento: f.modoVencimento === 'ULTIMO_DIA_UTIL' ? null : Number(f.diaVencimento), mesesDefasagem: Number(f.mesesDefasagem), mesesAplicaveis: f.meses,
       regraDiaUtil: f.regraDiaUtil, esfera: f.esfera, regimesAplicaveis: f.regimes, ufsAplicaveis: f.ufs.split(/[ ,;]+/).filter(Boolean), cnaesAplicaveis: f.cnaes.split(/[ ,;]+/).filter(Boolean),
-      responsavelPadraoId: f.responsavelId ? Number(f.responsavelId) : null, dependeDeModeloIds: f.depende,
+      responsavelPadraoId: f.responsavelId ? Number(f.responsavelId) : null, dependeDeModeloIds: f.depende, padraoRecibo: f.padraoRecibo,
     }
     return agir(async () => { await (f.id ? api.patch(`/obrigacoes/modelos/${f.id}`, corpo) : api.post('/obrigacoes/modelos', corpo)); setF(vazio) })
   }
@@ -162,6 +162,8 @@ function Modelos() {
           <label>UFs (opcional, separadas por vírgula)<input value={f.ufs} placeholder="SP, RJ" onChange={(e) => setF({ ...f, ufs: e.target.value })} /></label>
           <label>CNAEs (opcional, início do código)<input value={f.cnaes} placeholder="62, 4120" onChange={(e) => setF({ ...f, cnaes: e.target.value })} /></label>
         </div>
+        <label>Como reconhecer o recibo no PDF (opcional, expressão regular)<input value={f.padraoRecibo} maxLength={500} placeholder="PGDAS|Gerador do Documento de Arrecadação" onChange={(e) => setF({ ...f, padraoRecibo: e.target.value })} /></label>
+        <p className="sub">Usado na baixa automática de recibos. Em branco, o sistema procura pelo nome da obrigação e por palavras-chave conhecidas (PGDAS, DCTFWeb, Reinf, EFD, ECD, ECF, FGTS).</p>
         {lista.filter((m) => m.id !== f.id).length > 0 && (
           <fieldset className="caixas"><legend>Só avança quando concluírem (mesma empresa e competência)</legend>
             {lista.filter((m) => m.id !== f.id).map((m) => <label key={m.id} className="chk"><input type="checkbox" checked={f.depende.includes(m.id)} onChange={() => setF({ ...f, depende: alternar(f.depende, m.id) })} /> {m.nome}</label>)}

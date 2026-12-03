@@ -65,7 +65,7 @@ public class ValidacaoDocumento {
         return out;
     }
 
-    static Set<String> cnpjsDe(String texto) {
+    public static Set<String> cnpjsDe(String texto) {
         Set<String> s = new LinkedHashSet<>();
         Matcher m = CNPJ.matcher(texto);
         while (m.find()) {

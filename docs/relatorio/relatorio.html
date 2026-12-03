@@ -64,6 +64,7 @@
     <tr><td><code>7a0c910</code></td><td>Fase 3: calendário fiscal, matriz de obrigações, geração recorrente, dependências, Kanban, Calendário e campos extras</td></tr>
     <tr><td><code>7a64992</code></td><td>Fase 4: GED contábil, árvore arquivística, guarda legal, XMLs fiscais, conector SEFAZ DF-e e conferência de anexos</td></tr>
     <tr><td><code>3cadc72</code></td><td>Certificados lidos do computador por um agente local (sem upload de .pfx nem senha)</td></tr>
+    <tr><td><code>—</code></td><td>Fase 5: automação fiscal (RPA): baixa automática de recibos com PDFBox, chaves de API, certidões negativas e caixa postal fiscal</td></tr>
     <tr><td>Data</td><td>12 de novembro de 2026</td></tr>
     <tr><td>Estágio</td><td>MVP funcional, ainda não preparado para produção</td></tr>
     <tr><td>Repositório</td><td>github.com/monfredo18/Viriato</td></tr>
@@ -99,6 +100,7 @@
     <li><strong>Certificados digitais lidos do computador:</strong> um agente local em cada PC lê o repositório de certificados do Windows (A1 e A3) e informa só os dados públicos; a chave privada nunca sai da máquina.</li>
     <li><strong>Calendário fiscal e obrigações:</strong> feriados, dias úteis, matriz de obrigações por regime/UF/CNAE e geração recorrente mensal de processos, com dependências entre eles, Kanban, Calendário e campos extras por entrega.</li>
     <li><strong>GED contábil e XMLs fiscais:</strong> árvore arquivística por empresa/ano/mês/setor, guarda legal, importação de NF-e, NFC-e, CT-e e NFS-e, conferência do anexo e consulta de DF-e à SEFAZ via agente (desligada por padrão).</li>
+    <li><strong>Automação fiscal (RPA):</strong> baixa automática de recibos de transmissão em PDF (leitura com Apache PDFBox, anexo no requisito e avanço do processo), monitoramento de certidões negativas por esfera e caixa postal fiscal com abertura automática de processo urgente para intimações críticas; robôs externos entram por chave de API.</li>
     <li><strong>Segurança e LGPD:</strong> sessão em cookie HttpOnly com CSRF, limite por IP, upload seguro com antivírus plugável, 2FA, auditoria de acesso, fila de automações com novas tentativas e exportação/anonimização de dados pessoais.</li>
     <li><strong>Interface:</strong> visual limpo e sóbrio: fundos lisos, bordas leves, muito espaço em branco e rótulos em texto normal. Menu lateral com ícones (Início, Processos, Painel, Cadastros, Entregas, Usuários, Relatórios e Minhas tarefas, com a quantidade de processos em aberto sob sua responsabilidade), barra superior com busca de processos, botão Ajuda, avisos, tema claro/escuro e perfil com foto, e uma tela de <strong>Início</strong> com os indicadores do momento (em andamento, atrasados, concluídos e tempo médio), a carga por setor ou por funcionário, os processos recentes, os prazos mais próximos e atalhos. O azul é a cor principal; o vermelho e o dourado aparecem só quando significam algo (atrasos, cancelamentos, ações destrutivas, avisos novos e o anel da foto). Em telas estreitas o menu vira uma gaveta aberta pelo botão de menu.</li>
   </ul>
@@ -433,6 +435,17 @@
     <li><strong>Limitações:</strong> a leitura do Windows-MY, de tokens A3 e da senha (PIN) não foi exercitada neste ambiente (Linux); a SEFAZ real não foi exercitada; o agente exige Java 21; o token fica em <code>agente.json</code> sem proteção DPAPI.</li>
   </ul>
 
+  <h2>3.24 Automação fiscal (RPA): recibos, certidões e caixa postal</h2>
+  <ul>
+    <li><strong>Baixa automática de recibos:</strong> menu <em>Automação fiscal</em> → <em>Recibos</em>, ou <code>POST /api/integracao/recibos</code> (até 100 PDFs por vez). O motor lê o texto com o Apache PDFBox e identifica o <strong>CNPJ</strong> (empresa cadastrada), a <strong>obrigação</strong> (expressão regular configurável em cada modelo da matriz; em branco, palavras-chave pelo nome: PGDAS, DCTFWeb, Reinf, EFD, ECD, ECF, FGTS) e a <strong>competência</strong> (preferindo o que vem depois de "Competência" ou "Período de apuração" e ignorando datas completas).</li>
+    <li><strong>O que faz com um processo único:</strong> anexa o PDF ao primeiro requisito de documento pendente da etapa atual (categoria RECIBO, guarda legal), registra no histórico "Recibo identificado e anexado automaticamente pelo motor RPA" e avança para a próxima etapa quando qualquer funcionário puder recebê-la e não houver outra pendência (confirmações, campos obrigatórios, dependências). Processo já baixado não é baixado de novo.</li>
+    <li><strong>Relatório do lote:</strong> baixados e avançados, só anexados, não encontrados (com o motivo: CNPJ sem empresa, obrigação ou competência não identificadas, nenhum processo aberto), ambíguos, já baixados, ilegíveis (PDF protegido ou escaneado) e com erro. Cada arquivo é tratado sozinho.</li>
+    <li><strong>Certidões negativas (<code>cliente_cnd</code>):</strong> uma linha por empresa e esfera (federal/PGFN, estadual, municipal, FGTS, trabalhista) com situação, código de controle, emissão, validade, PDF no GED (categoria CERTIDAO) e última verificação. Quando passa a positiva ou irregular, ou vence (conferência diária), a gestão recebe um aviso crítico, uma vez por mudança, e, existindo a entrega "Regularização fiscal" ou uma entrega do setor Fiscal, um processo de regularização é aberto.</li>
+    <li><strong>Caixa postal fiscal (<code>caixa_postal_fiscal</code>):</strong> mensagens do e-CAC e dos domicílios eletrônicos, com criticidade (informativa, alerta, intimação crítica) e identificador externo para o robô reenviar sem duplicar. Uma intimação crítica abre um processo urgente no setor Fiscal (entrega "Intimação fiscal" ou a primeira do setor) com o prazo de resposta e avisa gestores e administradores.</li>
+    <li><strong>Chaves de API:</strong> o administrador cria chaves em <em>Integração</em>; o robô envia <code>X-API-Key</code> e só alcança <code>/api/integracao/**</code>. A chave aparece uma vez e só o hash é guardado; revogar vale na hora; criação, revogação e cada lote ficam na Auditoria.</li>
+    <li><strong>Limites:</strong> os robôs que entram nos portais do governo não fazem parte do Viriato; ele só recebe o que capturam. PDF só de imagem não é lido (vem como ilegível).</li>
+  </ul>
+
   <h1>4. Papéis e permissões</h1>
   <p>Os <strong>processos são separados por setor</strong>: gestor e usuário enxergam apenas os processos (e documentos e histórico) do próprio setor; <strong>só o administrador vê os de todos os setores</strong>. Processo de outro setor responde “não encontrado”, inclusive no endereço direto, nos documentos e nos filtros. Cadastros, fluxos e a equipe (com papel e setor) continuam visíveis a todos. O que muda, além disso, é quem pode <strong>alterar</strong>.</p>
   <table>
@@ -483,7 +496,7 @@
 <!-- ============================ 5 ============================ -->
 <section>
   <h1>5. Modelo de dados</h1>
-  <p>Todas as tabelas de negócio têm a coluna <code>tenant_id</code>, e toda consulta filtra por ela. O esquema é criado e versionado pelo Flyway, em vinte e cinco migrações: <code>V1</code> (base), <code>V2</code> (empresas atendidas, setores, entregas e setor do funcionário), <code>V3</code> (empresa, entrega e setor no processo) <code>V4</code> (processo encerrado pode ficar sem fluxo) <code>V5</code> (número da empresa; o número do processo deixa de ser único) <code>V6</code> (detalhes da notificação) <code>V7</code> (nome do responsável apagado no processo) <code>V8</code> (login por nome: e-mail opcional, senha provisória e versão da sessão), <code>V9</code> (requisitos por etapa), <code>V10</code> (aprovação em etapas) <code>V11</code> (automações) <code>V12</code> (servidor de e-mail da empresa) <code>V13</code> (retira o envio de e-mail: apaga as automações de e-mail e o servidor de e-mail guardado) <code>V14</code> (chat de ajuda com os administradores) <code>V15</code> (foto de perfil) e <code>V16</code> (bloqueio de conta, duas etapas, sessões encerradas e auditoria) <code>V17</code> (entrega exclusiva do setor), <code>V18</code> (toda entrega pertence a um setor) <code>V19</code> (prazo padrão da entrega em data), <code>V20</code> (auditoria com IP e navegador; fila de automações), <code>V21</code> (anonimização LGPD), <code>V22</code> (CRM contábil), <code>V23</code> (calendário, matriz de obrigações, recorrência, dependências e campos extras), <code>V24</code> (GED, XMLs fiscais e DF-e) e <code>V25</code> (agente local e certificados).</p>
+  <p>Todas as tabelas de negócio têm a coluna <code>tenant_id</code>, e toda consulta filtra por ela. O esquema é criado e versionado pelo Flyway, em vinte e seis migrações: <code>V1</code> (base), <code>V2</code> (empresas atendidas, setores, entregas e setor do funcionário), <code>V3</code> (empresa, entrega e setor no processo) <code>V4</code> (processo encerrado pode ficar sem fluxo) <code>V5</code> (número da empresa; o número do processo deixa de ser único) <code>V6</code> (detalhes da notificação) <code>V7</code> (nome do responsável apagado no processo) <code>V8</code> (login por nome: e-mail opcional, senha provisória e versão da sessão), <code>V9</code> (requisitos por etapa), <code>V10</code> (aprovação em etapas) <code>V11</code> (automações) <code>V12</code> (servidor de e-mail da empresa) <code>V13</code> (retira o envio de e-mail: apaga as automações de e-mail e o servidor de e-mail guardado) <code>V14</code> (chat de ajuda com os administradores) <code>V15</code> (foto de perfil) e <code>V16</code> (bloqueio de conta, duas etapas, sessões encerradas e auditoria) <code>V17</code> (entrega exclusiva do setor), <code>V18</code> (toda entrega pertence a um setor) <code>V19</code> (prazo padrão da entrega em data), <code>V20</code> (auditoria com IP e navegador; fila de automações), <code>V21</code> (anonimização LGPD), <code>V22</code> (CRM contábil), <code>V23</code> (calendário, matriz de obrigações, recorrência, dependências e campos extras), <code>V24</code> (GED, XMLs fiscais e DF-e) <code>V25</code> (agente local e certificados) e <code>V26</code> (RPA: padrão do recibo, chaves de integração, certidões e caixa postal fiscal).</p>
   <figure>
     <svg viewBox="0 0 700 290" width="100%" role="img" aria-label="Relações entre as tabelas">
       <defs><marker id="e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#667085"/></marker>
@@ -543,6 +556,9 @@
     <tr><td><code>documento</code> (ampliada)</td><td>Passou a poder existir sem processo: empresa, setor, ano, mês, categoria, guarda legal e arquivamento. <code>documento_fiscal_xml</code> guarda os dados lidos dos XMLs; <code>dfe_controle</code>, o NSU e a espera da SEFAZ por empresa.</td></tr>
     <tr><td><code>agente</code>, <code>agente_pareamento</code></td><td>Agentes instalados (token em hash, revogação, último contato) e códigos de pareamento de uso único.</td></tr>
     <tr><td><code>cliente_certificado</code>, <code>certificado_agente</code></td><td>Dados públicos dos certificados (thumbprint único por empresa do sistema, titular, CNPJ, validade, vínculo manual, ativo) e em quais computadores estão.</td></tr>
+    <tr><td><code>integracao_chave</code></td><td>Chaves de API de robôs externos: nome, prefixo visível, hash, ativa, último uso. <code>obrigacao_modelo</code> ganhou <code>padrao_recibo</code>.</td></tr>
+    <tr><td><code>cliente_cnd</code></td><td>Certidão negativa por empresa e esfera: situação, código, emissão, validade, documento, última verificação, aviso já dado e processo de regularização gerado.</td></tr>
+    <tr><td><code>caixa_postal_fiscal</code></td><td>Mensagens e intimações: origem, assunto, resumo, ciência, prazo, criticidade, lida, processo gerado e identificador externo (único por empresa).</td></tr>
     <tr><td><code>agente_tarefa</code></td><td>Chamadas HTTPS pedidas ao agente (status, resposta, erro).</td></tr>
   </table>
 </section>
@@ -687,6 +703,16 @@
 <tr><td>POST</td><td><code>/lgpd/usuarios/{id}/anonimizar</code></td><td>Administrador</td><td>Anonimiza um funcionário.</td></tr>
 <tr><td>POST</td><td><code>/lgpd/clientes/{id}/anonimizar</code></td><td>Administrador</td><td>Anonimiza uma empresa atendida.</td></tr>
 </tbody></table>
+<h2>Automação fiscal (RPA)</h2><table class="longa"><thead><tr><th style="width:9%">Método</th><th style="width:34%">Rota</th><th style="width:19%">Quem pode</th><th>O que faz</th></tr></thead><tbody>
+<tr><td>POST</td><td><code>/integracao/recibos</code></td><td>Administrador, gestor ou chave de API</td><td>Baixa automática de recibos em PDF (multipart <code>arquivos</code>); devolve o relatório do lote.</td></tr>
+<tr><td>PUT</td><td><code>/integracao/cnds</code></td><td>Administrador, gestor ou chave de API</td><td>Cria ou atualiza a certidão da empresa na esfera (multipart; PDF opcional).</td></tr>
+<tr><td>POST</td><td><code>/integracao/caixa-postal</code></td><td>Administrador, gestor ou chave de API</td><td>Registra uma mensagem da caixa postal fiscal (idempotente por <code>idExterno</code>).</td></tr>
+<tr><td>GET</td><td><code>/cnds</code></td><td>Administrador e gestor</td><td>Painel de certidões (opcional <code>empresaId</code>).</td></tr>
+<tr><td>GET</td><td><code>/caixa-postal</code></td><td>Administrador e gestor</td><td>Lista as mensagens (filtros de empresa, criticidade e lida) e conta as não lidas.</td></tr>
+<tr><td>PATCH</td><td><code>/caixa-postal/{id}</code></td><td>Administrador e gestor</td><td>Marca como lida ou não lida.</td></tr>
+<tr><td>GET/POST/DELETE</td><td><code>/chaves-integracao[/{id}]</code></td><td>Administrador</td><td>Lista, cria (valor só na resposta) e revoga chaves de API.</td></tr>
+</tbody></table>
+
 
 
   <h1>7. Segurança</h1>
@@ -700,6 +726,7 @@
     <li><strong>Arquivos:</strong> nome sanitizado, chave única no S3, criptografia no repouso, download intermediado pelo backend com cabeçalho <code>nosniff</code>.</li>
     <li><strong>Validação de entrada:</strong> tamanhos, e-mail, senha mínima e campos obrigatórios validados na API.</li>
     <li><strong>Certificados e agente:</strong> a chave privada nunca sai do computador do usuário; o servidor guarda só dados públicos; o token do agente e o código de pareamento são guardados só em hash; rotas do agente isoladas no papel AGENTE; o agente só chama hosts gov.br/fazenda.gov.br na porta 443; o uso de certificado vai para a Auditoria.</li>
+    <li><strong>Integração de robôs:</strong> chave de API só em hash, mostrada uma vez, revogável; valida apenas em <code>/api/integracao/**</code> e cria a identidade da empresa dona da chave; PDFs lidos pelo PDFBox sem executar conteúdo e passando pelo antivírus e pela validação de tipo antes de gravar.</li>
     <li><strong>Dados pessoais:</strong> CPF de sócios cifrado (AES-256-GCM) e mascarado, exportação e anonimização LGPD, XML lido sem entidades externas e uploads conferidos por magic bytes.</li>
     <li><strong>CORS</strong> restrito às origens configuradas; em produção, com Nginx servindo site e API no mesmo domínio, nem é necessário.</li>
   </ul>
@@ -779,7 +806,7 @@
   <h2>O que foi verificado</h2>
   <table>
     <tr><th style="width:62mm">Verificação</th><th>Resultado</th></tr>
-    <tr><td>211 testes automáticos de integração (banco H2 em modo MySQL) e 11 do agente local (TLS mútuo com certificados reais)</td><td class="ok">passam</td></tr>
+    <tr><td>221 testes automáticos de integração (banco H2 em modo MySQL) e 11 do agente local (TLS mútuo com certificados reais)</td><td class="ok">passam</td></tr>
     <tr><td>Requisitos por etapa: configuração e limites, bloqueio do avanço para todos os papéis, confirmação e anexo, voltar sem exigir, reentrada exige de novo, histórico</td><td class="ok">coberto por teste (5 testes)</td></tr>
     <tr><td>Aprovação em etapas: quem move direto, pedido, aprovação em nome do aprovador, recusa com motivo, retirada, cancelamento automático, etapa só de administrador, requisitos conferidos no pedido e na aprovação</td><td class="ok">coberto por teste (7 testes)</td></tr>
     <tr><td>Painel: atrasados por setor, tempo médio por etapa com prazo (datas controladas), carga por funcionário, abrangência por papel e filtro de setor</td><td class="ok">coberto por teste (5 testes)</td></tr>
@@ -799,6 +826,7 @@
     <tr><td>Novas telas em navegador automatizado: configuração de requisitos, aprovação e automações pelo gestor; checklist, pedido de aprovação e execução das automações pelo funcionário; painel nos três papéis e nos dois temas</td><td class="ok">verificado</td></tr>
     <tr><td>Fases 1 a 4 e agente local: cookie/CSRF, limite por IP, upload seguro, fila de automações, LGPD, CRM, calendário e recorrência, GED e XMLs, pareamento e tarefas do agente (211 testes de backend, 11 do agente)</td><td class="ok">coberto por teste</td></tr>
     <tr><td>Agente local ponta a ponta: backend real, agente em modo de teste com .pfx e SEFAZ simulada exigindo certificado de cliente (TLS mútuo); telas conferidas por captura</td><td class="ok">executado</td></tr>
+    <tr><td>Fase 5 (RPA): leitura de recibos com PDFBox (baixa, avanço, pendência que impede o avanço, não encontrado/ambíguo/ilegível/repetido), chaves de API (escopo, isolamento, revogação), CNDs (aviso crítico uma vez, processo de regularização, vencidas) e caixa postal (intimação crítica abre processo, reenvio idempotente)</td><td class="ok">coberto por teste (10 testes)</td></tr>
     <tr><td>Build do frontend com verificação de tipos</td><td class="ok">passa</td></tr>
   </table>
   <p>Esse teste com MySQL real encontrou dois defeitos que o H2 não revelava (parâmetro de codificação da conexão e health check de e-mail derrubando a aplicação); ambos já foram corrigidos.</p>
@@ -856,9 +884,9 @@
 <!-- ============================ 10 ============================ -->
 <section>
   <h1>10. Próximos passos recomendados</h1>
-  <h2>Roteiro em fases (as quatro primeiras estão concluídas)</h2>
+  <h2>Roteiro em fases (as cinco primeiras estão concluídas)</h2>
   <ol>
-    <li><strong>Fase 5 — RPA e recibos:</strong> leitura de recibos em PDF (PDFBox), CND por empresa (<code>cliente_cnd</code>) e caixa postal fiscal.</li>
+    <li><strong>Fase 5 — RPA e recibos:</strong> <em>concluída</em> (recibos com PDFBox, <code>cliente_cnd</code>, <code>caixa_postal_fiscal</code> e chaves de API). Falta construir os robôs que capturam dados dos portais.</li>
     <li><strong>Fase 6 — Comunicação:</strong> e-mail e WhatsApp, portal do cliente por link mágico, protocolo de entrega e chamados.</li>
     <li><strong>Fase 7 — Conciliação e BI:</strong> conciliação fiscal, importação OFX, exportação em planilha (xlsx/csv) e indicadores de BI.</li>
   </ol>
@@ -967,9 +995,18 @@
 <li>LGPD: exportação (PDF/JSON) e anonimização de funcionário e de empresa atendida (A).</li>
 </ul>
 
-<h2>11.10 O que o sistema ainda não faz</h2>
+<h2>11.10 Automação fiscal (RPA)</h2>
 <ul>
-<li>Não envia e-mail, SMS nem WhatsApp (previsto na Fase 6); não lê recibos em PDF nem CND (Fase 5); não concilia extratos OFX nem tem BI (Fase 7); não tem aplicativo de celular nativo (a tela se adapta ao celular).</li>
+<li>Importar recibos de transmissão em PDF (até 100 por vez): o sistema acha a empresa, a obrigação e a competência, anexa ao requisito da etapa, registra no histórico e avança o processo (A, G, ou robô com chave de API).</li>
+<li>Configurar, em cada modelo de obrigação, a expressão regular que reconhece o recibo (A, G).</li>
+<li>Registrar e acompanhar certidões negativas por empresa e esfera, com aviso crítico e processo de regularização (A, G); aba Certidões na ficha da empresa.</li>
+<li>Receber mensagens do e-CAC e dos domicílios eletrônicos; intimação crítica abre processo urgente no Fiscal (A, G).</li>
+<li>Criar e revogar chaves de API para robôs externos (A).</li>
+</ul>
+
+<h2>11.11 O que o sistema ainda não faz</h2>
+<ul>
+<li>Não envia e-mail, SMS nem WhatsApp (previsto na Fase 6); não captura dados dos portais do governo (só recebe o que robôs externos enviam); não concilia extratos OFX nem tem BI (Fase 7); não tem aplicativo de celular nativo (a tela se adapta ao celular).</li>
 <li>O editor de fluxos usa uma matriz de transições e botões de subir e descer (não é um quadro de arrastar nós).</li>
 <li>Não há recuperação de senha por e-mail: a senha é zerada pelo administrador (ou pelo próprio fluxo de primeiro acesso).</li>
 <li>Não exporta relatórios em planilha, só em PDF (planilha na Fase 7); não há comentários com menção de pessoas nem anexos no chat.</li>

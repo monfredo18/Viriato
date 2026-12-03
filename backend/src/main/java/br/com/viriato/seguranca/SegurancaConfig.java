@@ -24,7 +24,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SegurancaConfig {
 
     @Bean
-    SecurityFilterChain chain(HttpSecurity http, JwtFilter jwtFilter, br.com.viriato.agente.AgenteFilter agenteFilter) throws Exception {
+    SecurityFilterChain chain(HttpSecurity http, JwtFilter jwtFilter, br.com.viriato.agente.AgenteFilter agenteFilter,
+                                br.com.viriato.integracao.IntegracaoFilter integracaoFilter) throws Exception {
         http.csrf(c -> c.disable())
             .cors(c -> {})
             .headers(h -> h
@@ -38,10 +39,12 @@ public class SegurancaConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/**", "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/api/agente/**").hasRole("AGENTE")   // só o token do agente (AgenteFilter)
+                .requestMatchers("/api/integracao/**").hasAnyRole("INTEGRACAO", "ADMIN", "GESTOR")   // robô com X-API-Key ou administrador/gestor
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll())
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterAfter(agenteFilter, JwtFilter.class);
+            .addFilterAfter(agenteFilter, JwtFilter.class)
+            .addFilterAfter(integracaoFilter, JwtFilter.class);
         return http.build();
     }
 
