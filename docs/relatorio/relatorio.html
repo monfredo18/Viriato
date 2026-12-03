@@ -59,6 +59,11 @@
   <p class="sub">Controle de processos multi-empresa: como o sistema funciona, como foi construído e quais são seus limites atuais.</p>
   <table class="meta">
     <tr><td>Versão do código</td><td>commit <code>6feeda3</code> (branch <code>claude/awesome-hopper-3on31d</code>)</td></tr>
+    <tr><td><code>147cc2f</code></td><td>Fase 1: endurecimento para produção (cookie HttpOnly + CSRF, limite por IP, upload seguro, fila de automações, auditoria de acesso, 2FA de admin, paginação, LGPD)</td></tr>
+    <tr><td><code>d5efcaa</code></td><td>Fase 2: CRM contábil (ficha fiscal e societária, sócios, contatos, checklists, procurações, alertas, saúde cadastral)</td></tr>
+    <tr><td><code>7a0c910</code></td><td>Fase 3: calendário fiscal, matriz de obrigações, geração recorrente, dependências, Kanban, Calendário e campos extras</td></tr>
+    <tr><td><code>7a64992</code></td><td>Fase 4: GED contábil, árvore arquivística, guarda legal, XMLs fiscais, conector SEFAZ DF-e e conferência de anexos</td></tr>
+    <tr><td><code>3cadc72</code></td><td>Certificados lidos do computador por um agente local (sem upload de .pfx nem senha)</td></tr>
     <tr><td>Data</td><td>12 de novembro de 2026</td></tr>
     <tr><td>Estágio</td><td>MVP funcional, ainda não preparado para produção</td></tr>
     <tr><td>Repositório</td><td>github.com/monfredo18/Viriato</td></tr>
@@ -90,6 +95,11 @@
     <li><strong>Documentos:</strong> upload e download de arquivos por processo, guardados no AWS S3.</li>
     <li><strong>Prazos e notificações:</strong> aviso dentro do sistema (sininho), com alerta automático de prazo vencendo ou vencido.</li>
     <li><strong>Relatórios em PDF:</strong> lista dos processos com filtros por setor, responsável, empresa, período e situação, dentro do que o papel de cada pessoa permite.</li>
+    <li><strong>CRM contábil:</strong> ficha fiscal e societária da empresa atendida (CNPJ, regime, CNAEs, sócios, contatos), procurações, checklists de onboarding e offboarding, alertas de vencimento e painel de saúde cadastral.</li>
+    <li><strong>Certificados digitais lidos do computador:</strong> um agente local em cada PC lê o repositório de certificados do Windows (A1 e A3) e informa só os dados públicos; a chave privada nunca sai da máquina.</li>
+    <li><strong>Calendário fiscal e obrigações:</strong> feriados, dias úteis, matriz de obrigações por regime/UF/CNAE e geração recorrente mensal de processos, com dependências entre eles, Kanban, Calendário e campos extras por entrega.</li>
+    <li><strong>GED contábil e XMLs fiscais:</strong> árvore arquivística por empresa/ano/mês/setor, guarda legal, importação de NF-e, NFC-e, CT-e e NFS-e, conferência do anexo e consulta de DF-e à SEFAZ via agente (desligada por padrão).</li>
+    <li><strong>Segurança e LGPD:</strong> sessão em cookie HttpOnly com CSRF, limite por IP, upload seguro com antivírus plugável, 2FA, auditoria de acesso, fila de automações com novas tentativas e exportação/anonimização de dados pessoais.</li>
     <li><strong>Interface:</strong> visual limpo e sóbrio: fundos lisos, bordas leves, muito espaço em branco e rótulos em texto normal. Menu lateral com ícones (Início, Processos, Painel, Cadastros, Entregas, Usuários, Relatórios e Minhas tarefas, com a quantidade de processos em aberto sob sua responsabilidade), barra superior com busca de processos, botão Ajuda, avisos, tema claro/escuro e perfil com foto, e uma tela de <strong>Início</strong> com os indicadores do momento (em andamento, atrasados, concluídos e tempo médio), a carga por setor ou por funcionário, os processos recentes, os prazos mais próximos e atalhos. O azul é a cor principal; o vermelho e o dourado aparecem só quando significam algo (atrasos, cancelamentos, ações destrutivas, avisos novos e o anel da foto). Em telas estreitas o menu vira uma gaveta aberta pelo botão de menu.</li>
   </ul>
   <figure><img src="img/inicio-escuro.png" alt="Tela de início"><figcaption>Tela de início (tema escuro): indicadores, carga por setor, atalhos, processos recentes e prazos próximos.</figcaption></figure>
@@ -413,6 +423,16 @@
     <li><strong>Conferência do anexo:</strong> CNPJ e período do documento contra a empresa e a competência do processo, com aviso antes de confirmar o envio.</li>
   </ul>
 
+  <h2>3.23 Agente local de certificados</h2>
+  <ul>
+    <li><strong>O que é:</strong> um programa pequeno (Java 21, sem dependências) instalado no computador de cada usuário. Ele lê o repositório de certificados do Windows (A1 e A3; a chave privada nunca é exportada) e envia ao Viriato só os dados públicos (certificado em DER; o servidor recalcula o thumbprint, o CNPJ do titular, a validade etc.).</li>
+    <li><strong>Pareamento:</strong> a pessoa gera em <em>Certificados</em> um código de uso único (formato XXXX-XXXX, validade de 10 minutos, guardado só em hash) e o digita no agente; o agente recebe um token <code>vagt_…</code> guardado no servidor só em hash. O pareamento fica sob o limite de tentativas por IP. Se o usuário é desativado, o agente perde o acesso; dono, administrador ou gestor podem revogar.</li>
+    <li><strong>Conversa:</strong> o agente sempre inicia (consulta a cada cerca de 5 s em <code>/api/agente/contato</code>), então não é preciso abrir portas no computador. As rotas do agente só aceitam o papel AGENTE.</li>
+    <li><strong>Reconhecimento da empresa:</strong> pelo CNPJ completo do titular ou, na falta, pela raiz de 8 dígitos quando única; o vínculo também pode ser escolhido à mão (e então o agente não troca mais). Certificado fica "ativo" enquanto estiver em ao menos um computador; o vencimento gera alertas.</li>
+    <li><strong>Tarefas HTTPS com certificado:</strong> o servidor enfileira uma chamada (hoje, a consulta de DF-e à SEFAZ), o agente a executa com TLS mútuo (TLS 1.2, alias escolhido, só hosts gov.br/fazenda.gov.br, porta 443, sem redirecionamento, resposta de até 6 MB) e devolve o resultado; o servidor espera até 90 s.</li>
+    <li><strong>Limitações:</strong> a leitura do Windows-MY, de tokens A3 e da senha (PIN) não foi exercitada neste ambiente (Linux); a SEFAZ real não foi exercitada; o agente exige Java 21; o token fica em <code>agente.json</code> sem proteção DPAPI.</li>
+  </ul>
+
   <h1>4. Papéis e permissões</h1>
   <p>Os <strong>processos são separados por setor</strong>: gestor e usuário enxergam apenas os processos (e documentos e histórico) do próprio setor; <strong>só o administrador vê os de todos os setores</strong>. Processo de outro setor responde “não encontrado”, inclusive no endereço direto, nos documentos e nos filtros. Cadastros, fluxos e a equipe (com papel e setor) continuam visíveis a todos. O que muda, além disso, é quem pode <strong>alterar</strong>.</p>
   <table>
@@ -463,7 +483,7 @@
 <!-- ============================ 5 ============================ -->
 <section>
   <h1>5. Modelo de dados</h1>
-  <p>Todas as tabelas de negócio têm a coluna <code>tenant_id</code>, e toda consulta filtra por ela. O esquema é criado e versionado pelo Flyway, em dezenove migrações: <code>V1</code> (base), <code>V2</code> (empresas atendidas, setores, entregas e setor do funcionário), <code>V3</code> (empresa, entrega e setor no processo) <code>V4</code> (processo encerrado pode ficar sem fluxo) <code>V5</code> (número da empresa; o número do processo deixa de ser único) <code>V6</code> (detalhes da notificação) <code>V7</code> (nome do responsável apagado no processo) <code>V8</code> (login por nome: e-mail opcional, senha provisória e versão da sessão), <code>V9</code> (requisitos por etapa), <code>V10</code> (aprovação em etapas) <code>V11</code> (automações) <code>V12</code> (servidor de e-mail da empresa) <code>V13</code> (retira o envio de e-mail: apaga as automações de e-mail e o servidor de e-mail guardado) <code>V14</code> (chat de ajuda com os administradores) <code>V15</code> (foto de perfil) e <code>V16</code> (bloqueio de conta, duas etapas, sessões encerradas e auditoria) <code>V17</code> (entrega exclusiva do setor), <code>V18</code> (toda entrega pertence a um setor) e <code>V19</code> (prazo padrão da entrega em data).</p>
+  <p>Todas as tabelas de negócio têm a coluna <code>tenant_id</code>, e toda consulta filtra por ela. O esquema é criado e versionado pelo Flyway, em vinte e cinco migrações: <code>V1</code> (base), <code>V2</code> (empresas atendidas, setores, entregas e setor do funcionário), <code>V3</code> (empresa, entrega e setor no processo) <code>V4</code> (processo encerrado pode ficar sem fluxo) <code>V5</code> (número da empresa; o número do processo deixa de ser único) <code>V6</code> (detalhes da notificação) <code>V7</code> (nome do responsável apagado no processo) <code>V8</code> (login por nome: e-mail opcional, senha provisória e versão da sessão), <code>V9</code> (requisitos por etapa), <code>V10</code> (aprovação em etapas) <code>V11</code> (automações) <code>V12</code> (servidor de e-mail da empresa) <code>V13</code> (retira o envio de e-mail: apaga as automações de e-mail e o servidor de e-mail guardado) <code>V14</code> (chat de ajuda com os administradores) <code>V15</code> (foto de perfil) e <code>V16</code> (bloqueio de conta, duas etapas, sessões encerradas e auditoria) <code>V17</code> (entrega exclusiva do setor), <code>V18</code> (toda entrega pertence a um setor) <code>V19</code> (prazo padrão da entrega em data), <code>V20</code> (auditoria com IP e navegador; fila de automações), <code>V21</code> (anonimização LGPD), <code>V22</code> (CRM contábil), <code>V23</code> (calendário, matriz de obrigações, recorrência, dependências e campos extras), <code>V24</code> (GED, XMLs fiscais e DF-e) e <code>V25</code> (agente local e certificados).</p>
   <figure>
     <svg viewBox="0 0 700 290" width="100%" role="img" aria-label="Relações entre as tabelas">
       <defs><marker id="e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#667085"/></marker>
@@ -512,7 +532,18 @@
     <tr><td><code>processo</code></td><td>Número (o da empresa; repete entre processos da mesma empresa), título (gerado), descrição, <code>cliente_id</code>, <code>entrega_id</code>, <code>setor_id</code>, fluxo, etapa atual, responsável, status, <code>prazo_etapa</code>, <code>prazo_alertado</code>, <code>campos_extras</code> (JSON livre em texto).</td></tr>
     <tr><td><code>processo_historico</code></td><td>Ação (CRIADO, MOVIDO, COMENTARIO, ATRIBUIDO, CANCELADO), autor, etapas de origem e destino, comentário, data.</td></tr>
     <tr><td><code>documento</code></td><td>Nome original, chave no S3, tipo, tamanho, quem enviou (vazio se gerado pelo sistema), requisito que cumpre (opcional) e flag <code>automatico</code>.</td></tr>
-    <tr><td><code>notificacao</code></td><td>Destinatário, título, mensagem, processo relacionado, lida.</td></tr>
+    <tr><td><code>notificacao</code></td><td>Destinatário, título, mensagem, processo relacionado (ou empresa), lida.</td></tr>
+    <tr><td><code>cliente</code> (ampliada)</td><td>Ganhou CNPJ, razão social, fantasia, inscrições, CNAEs, regime, UF, município IBGE, abertura, situação contratual e <code>anonimizado_em</code>.</td></tr>
+    <tr><td><code>cliente_socio</code>, <code>cliente_contato</code></td><td>Sócios (CPF cifrado, participação) e contatos por área.</td></tr>
+    <tr><td><code>cliente_procuracao</code></td><td>Tipo, vencimento e comprovante em PDF.</td></tr>
+    <tr><td><code>cliente_checklist_item</code>, <code>alerta_vencimento</code></td><td>Itens de onboarding/offboarding; um alerta por marco de vencimento (30, 15, 5 dias e no dia).</td></tr>
+    <tr><td><code>feriado</code></td><td>Feriados estaduais e municipais por empresa do sistema.</td></tr>
+    <tr><td><code>obrigacao_modelo</code>, <code>obrigacao_modelo_dependencia</code>, <code>cliente_obrigacao</code></td><td>Matriz de obrigações, suas dependências e o vínculo com cada empresa atendida.</td></tr>
+    <tr><td><code>processo_dependencia</code>, <code>entrega_campo</code></td><td>Predecessores de um processo e campos extras tipados por entrega. O processo ganhou competência (ano/mês) e modelo de obrigação.</td></tr>
+    <tr><td><code>documento</code> (ampliada)</td><td>Passou a poder existir sem processo: empresa, setor, ano, mês, categoria, guarda legal e arquivamento. <code>documento_fiscal_xml</code> guarda os dados lidos dos XMLs; <code>dfe_controle</code>, o NSU e a espera da SEFAZ por empresa.</td></tr>
+    <tr><td><code>agente</code>, <code>agente_pareamento</code></td><td>Agentes instalados (token em hash, revogação, último contato) e códigos de pareamento de uso único.</td></tr>
+    <tr><td><code>cliente_certificado</code>, <code>certificado_agente</code></td><td>Dados públicos dos certificados (thumbprint único por empresa do sistema, titular, CNPJ, validade, vínculo manual, ativo) e em quais computadores estão.</td></tr>
+    <tr><td><code>agente_tarefa</code></td><td>Chamadas HTTPS pedidas ao agente (status, resposta, erro).</td></tr>
   </table>
 </section>
 
@@ -617,6 +648,46 @@
 <tr><td>POST</td><td><code>/ajuda/conversas/{id}/mensagens</code></td><td>Administrador</td><td>Administrador: responde.</td></tr>
 <tr><td>GET</td><td><code>/auditoria</code></td><td>Administrador</td><td>Administrador: registro de eventos de segurança e de cadastro.</td></tr>
 </tbody></table>
+<h2>Ficha da empresa, CRM e certificados</h2><table class="longa"><thead><tr><th style="width:9%">Método</th><th style="width:34%">Rota</th><th style="width:19%">Quem pode</th><th>O que faz</th></tr></thead><tbody>
+<tr><td>GET</td><td><code>/clientes/{id}/ficha</code></td><td>Administrador e gestor</td><td>Ficha fiscal e societária completa.</td></tr>
+<tr><td>POST/PATCH/DELETE</td><td><code>/clientes/{id}/socios[/{sid}]</code></td><td>Administrador e gestor</td><td>Cria, altera e remove sócios.</td></tr>
+<tr><td>POST/PATCH/DELETE</td><td><code>/clientes/{id}/contatos[/{cid}]</code></td><td>Administrador e gestor</td><td>Cria, altera e remove contatos.</td></tr>
+<tr><td>POST/PATCH/DELETE</td><td><code>/clientes/{id}/procuracoes[/{pid}]</code></td><td>Administrador e gestor</td><td>Procurações; comprovante em PDF por POST/GET em <code>/comprovante</code>.</td></tr>
+<tr><td>GET/PATCH</td><td><code>/clientes/{id}/checklist[/{item}]</code></td><td>Administrador e gestor</td><td>Checklist de onboarding/offboarding.</td></tr>
+<tr><td>GET</td><td><code>/cadastros/saude</code></td><td>Administrador e gestor</td><td>Painel de saúde cadastral e vencimentos.</td></tr>
+<tr><td>GET</td><td><code>/certificados</code></td><td>Administrador e gestor</td><td>Certificados vistos pelos agentes.</td></tr>
+<tr><td>PATCH</td><td><code>/certificados/{id}</code></td><td>Administrador e gestor</td><td>Escolhe ou limpa a empresa do certificado.</td></tr>
+<tr><td>POST</td><td><code>/agentes/codigo</code></td><td>Todos os papéis*</td><td>Gera o código de pareamento.</td></tr>
+<tr><td>GET/DELETE</td><td><code>/agentes[/{id}]</code></td><td>Todos os papéis*</td><td>Lista e revoga agentes (dono, administrador ou gestor).</td></tr>
+<tr><td>POST</td><td><code>/auth/agente/parear</code></td><td>Público (limitado por IP)</td><td>O agente troca o código pelo token.</td></tr>
+<tr><td>POST</td><td><code>/agente/contato</code></td><td>Agente</td><td>Envia os certificados e recebe tarefas.</td></tr>
+<tr><td>POST</td><td><code>/agente/tarefas/{id}/resultado</code></td><td>Agente</td><td>Devolve o resultado de uma tarefa.</td></tr>
+</tbody></table>
+<h2>Calendário fiscal, obrigações e dependências</h2><table class="longa"><thead><tr><th style="width:9%">Método</th><th style="width:34%">Rota</th><th style="width:19%">Quem pode</th><th>O que faz</th></tr></thead><tbody>
+<tr><td>GET/POST/PATCH/DELETE</td><td><code>/feriados[/{id}]</code></td><td>Administrador e gestor</td><td>Calendário de feriados.</td></tr>
+<tr><td>GET/POST/PATCH/DELETE</td><td><code>/obrigacoes/modelos[/{id}]</code></td><td>Administrador e gestor</td><td>Matriz de obrigações.</td></tr>
+<tr><td>GET</td><td><code>/obrigacoes/catalogo</code></td><td>Administrador e gestor</td><td>Catálogo de obrigações.</td></tr>
+<tr><td>POST</td><td><code>/obrigacoes/gerar</code></td><td>Administrador e gestor</td><td>Gera os processos recorrentes sob demanda.</td></tr>
+<tr><td>GET/PATCH</td><td><code>/clientes/{id}/obrigacoes[/{modeloId}]</code></td><td>Administrador e gestor</td><td>Obrigações de cada empresa (ligar, desligar, responsável).</td></tr>
+<tr><td>POST/DELETE</td><td><code>/processos/{id}/dependencias[/{depId}]</code></td><td>Administrador e gestor</td><td>Predecessores do processo.</td></tr>
+<tr><td>PATCH</td><td><code>/processos/{id}/campos</code></td><td>Todos os papéis*</td><td>Valores dos campos extras.</td></tr>
+<tr><td>GET/PUT</td><td><code>/entregas/{id}/campos</code></td><td>Leitura: todos; PUT: administrador e gestor</td><td>Campos extras da entrega.</td></tr>
+</tbody></table>
+<h2>GED, XMLs fiscais e SEFAZ</h2><table class="longa"><thead><tr><th style="width:9%">Método</th><th style="width:34%">Rota</th><th style="width:19%">Quem pode</th><th>O que faz</th></tr></thead><tbody>
+<tr><td>GET</td><td><code>/clientes/{id}/ged/pastas</code></td><td>Administrador e gestor</td><td>Árvore arquivística.</td></tr>
+<tr><td>GET/POST</td><td><code>/clientes/{id}/ged/documentos</code></td><td>Administrador e gestor</td><td>Lista, busca e envia documentos.</td></tr>
+<tr><td>POST</td><td><code>/xml/importar</code></td><td>Administrador e gestor</td><td>Importa XML ou .zip de XMLs fiscais.</td></tr>
+<tr><td>GET</td><td><code>/clientes/{id}/xml</code></td><td>Administrador e gestor</td><td>XMLs importados da empresa.</td></tr>
+<tr><td>GET</td><td><code>/clientes/{id}/sefaz</code></td><td>Administrador e gestor</td><td>Situação da consulta DF-e (NSU, espera).</td></tr>
+<tr><td>POST</td><td><code>/clientes/{id}/sefaz/consultar</code></td><td>Administrador e gestor</td><td>Consulta a SEFAZ pelo agente e importa os documentos.</td></tr>
+</tbody></table>
+<h2>LGPD</h2><table class="longa"><thead><tr><th style="width:9%">Método</th><th style="width:34%">Rota</th><th style="width:19%">Quem pode</th><th>O que faz</th></tr></thead><tbody>
+<tr><td>GET</td><td><code>/lgpd/usuarios/{id}/exportacao[.pdf]</code></td><td>Administrador</td><td>Exporta os dados de um funcionário.</td></tr>
+<tr><td>GET</td><td><code>/lgpd/clientes/{id}/exportacao[.pdf]</code></td><td>Administrador</td><td>Exporta os dados de uma empresa atendida.</td></tr>
+<tr><td>POST</td><td><code>/lgpd/usuarios/{id}/anonimizar</code></td><td>Administrador</td><td>Anonimiza um funcionário.</td></tr>
+<tr><td>POST</td><td><code>/lgpd/clientes/{id}/anonimizar</code></td><td>Administrador</td><td>Anonimiza uma empresa atendida.</td></tr>
+</tbody></table>
+
 
   <h1>7. Segurança</h1>
   <h2>O que já está implementado</h2>
@@ -628,6 +699,8 @@
     <li><strong>Acesso por padrão negado:</strong> só <code>/api/**</code> autenticada, login e documentação são liberados; qualquer outra rota é bloqueada.</li>
     <li><strong>Arquivos:</strong> nome sanitizado, chave única no S3, criptografia no repouso, download intermediado pelo backend com cabeçalho <code>nosniff</code>.</li>
     <li><strong>Validação de entrada:</strong> tamanhos, e-mail, senha mínima e campos obrigatórios validados na API.</li>
+    <li><strong>Certificados e agente:</strong> a chave privada nunca sai do computador do usuário; o servidor guarda só dados públicos; o token do agente e o código de pareamento são guardados só em hash; rotas do agente isoladas no papel AGENTE; o agente só chama hosts gov.br/fazenda.gov.br na porta 443; o uso de certificado vai para a Auditoria.</li>
+    <li><strong>Dados pessoais:</strong> CPF de sócios cifrado (AES-256-GCM) e mascarado, exportação e anonimização LGPD, XML lido sem entidades externas e uploads conferidos por magic bytes.</li>
     <li><strong>CORS</strong> restrito às origens configuradas; em produção, com Nginx servindo site e API no mesmo domínio, nem é necessário.</li>
   </ul>
 
@@ -653,6 +726,7 @@
 
   <h2>Limitações funcionais</h2>
   <ul>
+    <li>O agente local foi verificado com certificados de teste e um servidor HTTPS que exige certificado de cliente; a leitura do Windows-MY, de tokens A3 (com PIN) e a SEFAZ real ainda não foram exercitadas. O agente exige Java 21 e guarda o token sem DPAPI.</li>
     <li>Os próprios processos não podem ser apagados (só concluídos ou cancelados); por isso um processo encerrado pode ficar com empresa, setor, entrega, fluxo ou responsável em branco depois que esses cadastros são apagados.</li>
     <li>Processos criados antes da versão com empresa, entrega e setor continuam existindo, mas mostram esses campos em branco.</li>
     <li>Cada relatório comporta até 10.000 processos, e o período por encerramento usa a data da última movimentação do processo. Os PDFs usam IBM Plex Sans embutida em UTF-8.</li>
@@ -723,6 +797,8 @@
     <tr><td>Migrações V1 a V5 e a aplicação contra MySQL 8 e S3 simulado reais (teste ponta a ponta via HTTP), incluindo as exclusões com chaves estrangeiras, a V5 aplicada sobre dados da versão anterior e a geração do PDF com várias páginas</td><td class="ok">executado, incluindo acentuação, permissões e isolamento</td></tr>
     <tr><td>Interface em navegador automatizado: os três papéis (o que cada um vê e pode alterar), formulário de processo com entrega dependente do setor, colunas da lista, situação de funcionários, apagar cadastros e fluxos pelo X com confirmação, recusa de item em uso, concluir processo e então apagar, número da empresa e dos processos, aba Relatórios com download e leitura do PDF por papel, dois temas</td><td class="ok">executado (103 verificações em 5 suítes, todas concluídas)</td></tr>
     <tr><td>Novas telas em navegador automatizado: configuração de requisitos, aprovação e automações pelo gestor; checklist, pedido de aprovação e execução das automações pelo funcionário; painel nos três papéis e nos dois temas</td><td class="ok">verificado</td></tr>
+    <tr><td>Fases 1 a 4 e agente local: cookie/CSRF, limite por IP, upload seguro, fila de automações, LGPD, CRM, calendário e recorrência, GED e XMLs, pareamento e tarefas do agente (211 testes de backend, 11 do agente)</td><td class="ok">coberto por teste</td></tr>
+    <tr><td>Agente local ponta a ponta: backend real, agente em modo de teste com .pfx e SEFAZ simulada exigindo certificado de cliente (TLS mútuo); telas conferidas por captura</td><td class="ok">executado</td></tr>
     <tr><td>Build do frontend com verificação de tipos</td><td class="ok">passa</td></tr>
   </table>
   <p>Esse teste com MySQL real encontrou dois defeitos que o H2 não revelava (parâmetro de codificação da conexão e health check de e-mail derrubando a aplicação); ambos já foram corrigidos.</p>
@@ -780,26 +856,18 @@
 <!-- ============================ 10 ============================ -->
 <section>
   <h1>10. Próximos passos recomendados</h1>
-  <h2>Antes de qualquer uso real (segurança)</h2>
+  <h2>Roteiro em fases (as quatro primeiras estão concluídas)</h2>
   <ol>
-    <li>Validar o usuário a cada requisição (ou usar tokens curtos com renovação) para que desativar e mudar papel tenham efeito imediato.</li>
-    <li>Definir o <code>JWT_SECRET</code> próprio (o sistema já recusa o de exemplo) e remover <code>VIRIATO_JWT_PERMITIR_PADRAO</code> e <code>SWAGGER_ATIVO</code> do ambiente de produção.</li>
-    <li>Servir sempre por HTTPS (o cabeçalho HSTS só vale assim) e exigir a verificação em duas etapas da administração.</li>
-    <li>Lista de tipos de arquivo permitidos e verificação de vírus nos uploads.</li>
+    <li><strong>Fase 5 — RPA e recibos:</strong> leitura de recibos em PDF (PDFBox), CND por empresa (<code>cliente_cnd</code>) e caixa postal fiscal.</li>
+    <li><strong>Fase 6 — Comunicação:</strong> e-mail e WhatsApp, portal do cliente por link mágico, protocolo de entrega e chamados.</li>
+    <li><strong>Fase 7 — Conciliação e BI:</strong> conciliação fiscal, importação OFX, exportação em planilha (xlsx/csv) e indicadores de BI.</li>
   </ol>
-  <h2>Produto</h2>
+  <h2>Antes de qualquer uso real</h2>
   <ol>
-    <li>Editor de fluxo com transições livres e edição de fluxos existentes.</li>
-    <li>Campos personalizados por fluxo, com tela de configuração.</li>
-    <li>Painel com indicadores (abertos, atrasados, tempo médio por etapa) e relatórios.</li>
-    <li>Prazos em dias úteis, com calendário de feriados por empresa.</li>
-    <li>Cobrança e planos para vender como SaaS, com limites por empresa.</li>
-  </ol>
-  <h2>Engenharia</h2>
-  <ol>
-    <li>Executar e validar o <code>docker compose</code> completo em CI.</li>
-    <li>Testes automáticos do frontend e testes de ponta a ponta.</li>
-    <li>Paginação nas listagens restantes e numeração de processo por empresa.</li>
+    <li>Exercitar o agente no Windows com certificados A1 e A3 reais (PIN) e a consulta à SEFAZ real; proteger o token do agente com DPAPI.</li>
+    <li>Definir o <code>JWT_SECRET</code> próprio, remover <code>VIRIATO_JWT_PERMITIR_PADRAO</code> e <code>SWAGGER_ATIVO</code>, servir só por HTTPS e exigir a verificação em duas etapas da administração.</li>
+    <li>Ligar o antivírus (ClamAV) nos uploads e validar o <code>docker compose</code> completo em CI.</li>
+    <li>Testes automáticos do frontend e de ponta a ponta; desempenho e carga.</li>
   </ol>
 
   <h1>11. Catálogo completo de funcionalidades</h1>
@@ -888,13 +956,24 @@
 <li>Isolamento por empresa (tenant) em todas as consultas, vindo do token; senhas com BCrypt; segredos de duas etapas cifrados (AES-256-GCM); cabeçalhos de segurança no nginx e na API; webhook só para endereços públicos https; o sistema recusa subir com a chave JWT de exemplo.</li>
 </ul>
 
-<h2>11.9 O que o sistema ainda não faz</h2>
+<h2>11.9 CRM, fiscal, GED e agente de certificados</h2>
 <ul>
-<li>Não envia e-mail nem SMS; não tem aplicativo de celular nativo (a tela se adapta ao celular).</li>
+<li>Ficha fiscal e societária da empresa atendida, com CNPJ validado, regime, CNAEs, sócios (CPF cifrado), contatos por área e procurações com comprovante (A, G).</li>
+<li>Checklists de onboarding e offboarding; alertas de vencimento (30/15/5 dias e no dia) e painel de saúde cadastral (A, G).</li>
+<li>Certificados digitais lidos pelo agente local: lista, vínculo com a empresa, validade e uso auditado; gerar código de pareamento e revogar agentes.</li>
+<li>Calendário de feriados, matriz de obrigações, geração mensal de processos por empresa e competência, dependências entre processos (A, G).</li>
+<li>Visões Kanban e Calendário dos processos; fluxos com ramificações; campos extras por entrega.</li>
+<li>GED por empresa/ano/mês/setor com guarda legal, importação de XMLs (NF-e, NFC-e, CT-e, NFS-e), conferência de CNPJ e período do anexo, consulta de DF-e pela SEFAZ via agente (A, G).</li>
+<li>LGPD: exportação (PDF/JSON) e anonimização de funcionário e de empresa atendida (A).</li>
+</ul>
+
+<h2>11.10 O que o sistema ainda não faz</h2>
+<ul>
+<li>Não envia e-mail, SMS nem WhatsApp (previsto na Fase 6); não lê recibos em PDF nem CND (Fase 5); não concilia extratos OFX nem tem BI (Fase 7); não tem aplicativo de celular nativo (a tela se adapta ao celular).</li>
 <li>O editor de fluxos usa uma matriz de transições e botões de subir e descer (não é um quadro de arrastar nós).</li>
 <li>Não há recuperação de senha por e-mail: a senha é zerada pelo administrador (ou pelo próprio fluxo de primeiro acesso).</li>
-<li>Não exporta relatórios em planilha, só em PDF; não há comentários com menção de pessoas nem anexos no chat.</li>
-<li>O token fica no armazenamento local do navegador; bloqueio de tentativas é por conta, não por endereço de origem.</li>
+<li>Não exporta relatórios em planilha, só em PDF (planilha na Fase 7); não há comentários com menção de pessoas nem anexos no chat.</li>
+<li>A leitura de certificados do Windows e a SEFAZ real ainda não foram exercitadas em ambiente de produção.</li>
 <li>Entregas compartilhadas por mais de um setor em versões antigas ficaram com o primeiro setor na migração.</li>
 </ul>
 
