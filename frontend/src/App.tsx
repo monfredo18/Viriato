@@ -15,7 +15,6 @@ import ProcessoDetalhe from './pages/ProcessoDetalhe'
 import Cadastros from './pages/Cadastros'
 import EmpresaFicha from './pages/EmpresaFicha'
 import Obrigacoes from './pages/Obrigacoes'
-import Entregas from './pages/Entregas'
 import Usuarios from './pages/Usuarios'
 import Relatorios from './pages/Relatorios'
 import DefinirSenha from './pages/DefinirSenha'
@@ -31,8 +30,7 @@ const ITENS: { para: string; rotulo: string; icone: NomeIcone; fim?: boolean; so
   { para: '/processos', rotulo: 'Processos', icone: 'processos', fim: true },
   { para: '/painel', rotulo: 'Painel', icone: 'painel' },
   { para: '/cadastros', rotulo: 'Cadastros', icone: 'cadastros' },
-  { para: '/obrigacoes', rotulo: 'Matriz fiscal', icone: 'calendario', soGestao: true },
-  { para: '/entregas', rotulo: 'Obrigações', icone: 'fluxos' },
+  { para: '/obrigacoes', rotulo: 'Obrigações', icone: 'fluxos' },
   { para: '/usuarios', rotulo: 'Usuários', icone: 'usuarios' },
   { para: '/relatorios', rotulo: 'Relatórios', icone: 'relatorios' },
   { para: '/automacao', rotulo: 'Automação fiscal', icone: 'automacao', soGestao: true },
@@ -156,8 +154,8 @@ function Layout() {
             <Route path="/cadastros" element={<Cadastros />} />
             <Route path="/cadastros/empresas/:id" element={<EmpresaFicha />} />
             <Route path="/obrigacoes" element={<Obrigacoes />} />
-            <Route path="/entregas" element={<Entregas />} />
-            <Route path="/fluxos" element={<Navigate to="/entregas" replace />} />
+            <Route path="/entregas" element={<Navigate to="/obrigacoes" replace />} />
+            <Route path="/fluxos" element={<Navigate to="/obrigacoes" replace />} />
             <Route path="/usuarios" element={<Usuarios />} />
             <Route path="/relatorios" element={<Relatorios />} />
             <Route path="/certificados" element={<Certificados />} />

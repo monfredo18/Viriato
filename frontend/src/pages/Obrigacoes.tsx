@@ -6,26 +6,31 @@ import {
 import BotaoApagar from '../BotaoApagar'
 import { useAuth } from '../auth'
 import { fmtData } from '../formato'
+import Entregas from './Entregas'
 
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 const TODOS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-type Aba = 'modelos' | 'feriados' | 'gerar'
+type Aba = 'obrigacoes' | 'modelos' | 'feriados' | 'gerar'
 
 /** Matriz tributária: modelos de obrigação, feriados do calendário fiscal e geração dos processos da competência (administrador e gestor). */
 export default function Obrigacoes() {
   const { podeGerenciar } = useAuth()
-  const [aba, setAba] = useState<Aba>('modelos')
-  if (!podeGerenciar) return <p className="sub">Somente administrador e gestor acessam as obrigações.</p>
+  const [aba, setAba] = useState<Aba>('obrigacoes')
+  // Quem não é gestão vê só a lista de obrigações do próprio setor.
+  if (!podeGerenciar) return <Entregas />
+  const abas: [Aba, string][] = [['obrigacoes', 'Obrigações'], ['modelos', 'Vencimentos e empresas'], ['gerar', 'Gerar competência'], ['feriados', 'Feriados']]
   return (
     <>
-      <div className="barra"><h2>Obrigações</h2></div>
-      <p className="sub">Defina o que o escritório entrega todo mês (ou trimestre, ou ano), quando vence e para quais empresas vale. O sistema abre os processos sozinho, com o prazo calculado em dias úteis.</p>
       <div className="abas" role="tablist">
-        {([['modelos', 'Modelos de obrigação'], ['gerar', 'Gerar competência'], ['feriados', 'Feriados']] as [Aba, string][]).map(([k, r]) => (
+        {abas.map(([k, r]) => (
           <button key={k} role="tab" aria-selected={aba === k} className={aba === k ? 'ativa' : ''} onClick={() => setAba(k)}>{r}</button>
         ))}
       </div>
-      {aba === 'modelos' && <Modelos />}
+      {aba === 'obrigacoes' && <Entregas />}
+      {aba === 'modelos' && (<>
+        <p className="sub">Defina o que o escritório entrega todo mês (ou trimestre, ou ano), quando vence e para quais empresas vale. O sistema abre os processos sozinho, com o prazo calculado em dias úteis.</p>
+        <Modelos />
+      </>)}
       {aba === 'gerar' && <Gerar />}
       {aba === 'feriados' && <Feriados />}
     </>
