@@ -513,12 +513,22 @@
     <li><strong>Chamados:</strong> aberto pelo cliente no portal ou pelo escritório; o escritório responde, muda a situação (aberto, em andamento, respondido, fechado) e o cliente recebe o aviso por e-mail.</li>
   </ul>
 
+  <h2>3.27 Conciliação fiscal, exportação e BI</h2>
+  <ul>
+    <li><strong>Extrato OFX:</strong> importação por empresa (OFX versões 1 e 2, até 5 MB e 20 mil lançamentos). A leitura usa só expressões regulares, sem analisador de XML, o que elimina o risco de entidade externa (XXE). Idempotente: o mesmo arquivo é recusado pelo hash e lançamentos já existentes (conta + identificador do banco) não duplicam.</li>
+    <li><strong>Conciliação:</strong> crédito casa com nota de saída; débito, com nota de entrada, de valor idêntico e de 3 dias antes a 120 dias depois da emissão. A conciliação automática só age quando há uma única candidata ou uma claramente mais próxima; empates ficam pendentes, com sugestões. A pessoa pode vincular, ignorar ou desfazer. Cada nota concilia com um único lançamento, e tudo vai para a auditoria.</li>
+    <li><strong>Resumo do período:</strong> créditos e débitos do extrato, notas de saída e entrada, diferença entre saídas e créditos, pendências e notas sem lançamento.</li>
+    <li><strong>Exportação:</strong> .xlsx (Apache POI) com abas Resumo, Lançamentos e Notas sem lançamento, cabeçalho congelado, filtro e cores; ou .csv com BOM. Texto que começa com <code>=</code>, <code>+</code>, <code>-</code> ou <code>@</code> recebe um apóstrofo, para o extrato não injetar fórmulas na planilha.</li>
+    <li><strong>BI (só administrador):</strong> obrigações por mês (concluídas, em andamento, atrasadas) e taxa de conclusão, valor das notas de saída e entrada por mês, empresas por regime, protocolos enviados, vistos e confirmados, chamados por situação e lançamentos conciliados e pendentes. É restrito ao administrador porque cruza todos os setores e dados financeiros.</li>
+    <li><strong>Acesso:</strong> conciliação e exportação são de administrador e gestor (dado financeiro do cliente); o usuário comum não acessa.</li>
+  </ul>
+
 </section>
 
 <!-- ============================ 5 ============================ -->
 <section>
   <h1>5. Modelo de dados</h1>
-  <p>Todas as tabelas de negócio têm a coluna <code>tenant_id</code>, e toda consulta filtra por ela. O esquema é criado e versionado pelo Flyway, em vinte e nove migrações: <code>V1</code> (base), <code>V2</code> (empresas atendidas, setores, entregas e setor do funcionário), <code>V3</code> (empresa, entrega e setor no processo) <code>V4</code> (processo encerrado pode ficar sem fluxo) <code>V5</code> (número da empresa; o número do processo deixa de ser único) <code>V6</code> (detalhes da notificação) <code>V7</code> (nome do responsável apagado no processo) <code>V8</code> (login por nome: e-mail opcional, senha provisória e versão da sessão), <code>V9</code> (requisitos por etapa), <code>V10</code> (aprovação em etapas) <code>V11</code> (automações) <code>V12</code> (servidor de e-mail da empresa) <code>V13</code> (retira o envio de e-mail: apaga as automações de e-mail e o servidor de e-mail guardado) <code>V14</code> (chat de ajuda com os administradores) <code>V15</code> (foto de perfil) e <code>V16</code> (bloqueio de conta, duas etapas, sessões encerradas e auditoria) <code>V17</code> (entrega exclusiva do setor), <code>V18</code> (toda entrega pertence a um setor) <code>V19</code> (prazo padrão da entrega em data), <code>V20</code> (auditoria com IP e navegador; fila de automações), <code>V21</code> (anonimização LGPD), <code>V22</code> (CRM contábil), <code>V23</code> (calendário, matriz de obrigações, recorrência, dependências e campos extras), <code>V24</code> (GED, XMLs fiscais e DF-e) <code>V25</code> (agente local e certificados) <code>V26</code> (RPA: padrão do recibo, chaves de integração, certidões e caixa postal fiscal) <code>V27</code> (Matriz Operacional: grupos econômicos, histórico de regime, checkpoints e notas de célula), <code>V28</code> (configuração de e-mail e WhatsApp e registro de mensagens) e <code>V29</code> (portal do cliente, protocolo de entrega e chamados).</p>
+  <p>Todas as tabelas de negócio têm a coluna <code>tenant_id</code>, e toda consulta filtra por ela. O esquema é criado e versionado pelo Flyway, em trinta migrações: <code>V1</code> (base), <code>V2</code> (empresas atendidas, setores, entregas e setor do funcionário), <code>V3</code> (empresa, entrega e setor no processo) <code>V4</code> (processo encerrado pode ficar sem fluxo) <code>V5</code> (número da empresa; o número do processo deixa de ser único) <code>V6</code> (detalhes da notificação) <code>V7</code> (nome do responsável apagado no processo) <code>V8</code> (login por nome: e-mail opcional, senha provisória e versão da sessão), <code>V9</code> (requisitos por etapa), <code>V10</code> (aprovação em etapas) <code>V11</code> (automações) <code>V12</code> (servidor de e-mail da empresa) <code>V13</code> (retira o envio de e-mail: apaga as automações de e-mail e o servidor de e-mail guardado) <code>V14</code> (chat de ajuda com os administradores) <code>V15</code> (foto de perfil) e <code>V16</code> (bloqueio de conta, duas etapas, sessões encerradas e auditoria) <code>V17</code> (entrega exclusiva do setor), <code>V18</code> (toda entrega pertence a um setor) <code>V19</code> (prazo padrão da entrega em data), <code>V20</code> (auditoria com IP e navegador; fila de automações), <code>V21</code> (anonimização LGPD), <code>V22</code> (CRM contábil), <code>V23</code> (calendário, matriz de obrigações, recorrência, dependências e campos extras), <code>V24</code> (GED, XMLs fiscais e DF-e) <code>V25</code> (agente local e certificados) <code>V26</code> (RPA: padrão do recibo, chaves de integração, certidões e caixa postal fiscal) <code>V27</code> (Matriz Operacional: grupos econômicos, histórico de regime, checkpoints e notas de célula), <code>V28</code> (configuração de e-mail e WhatsApp e registro de mensagens) <code>V29</code> (portal do cliente, protocolo de entrega e chamados) e <code>V30</code> (extratos OFX e conciliação).</p>
   <figure>
     <svg viewBox="0 0 700 290" width="100%" role="img" aria-label="Relações entre as tabelas">
       <defs><marker id="e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#667085"/></marker>
@@ -758,6 +768,18 @@
 <tr><td>POST</td><td><code>/portal/entrar</code></td><td>Público (link mágico)</td><td>Troca o link por uma sessão do portal; limitado por endereço.</td></tr>
 <tr><td>GET/POST</td><td><code>/portal/**</code></td><td>Sessão do portal (<code>X-Portal-Token</code>)</td><td>Documentos, confirmação, obrigações e chamados da própria empresa.</td></tr>
 </tbody></table>
+<h2>Conciliação e BI</h2><table class="longa"><thead><tr><th style="width:9%">Método</th><th style="width:34%">Rota</th><th style="width:19%">Quem pode</th><th>O que faz</th></tr></thead><tbody>
+<tr><td>POST</td><td><code>/conciliacao/extratos</code></td><td>Administrador e gestor</td><td>Importa um extrato OFX da empresa (idempotente).</td></tr>
+<tr><td>GET</td><td><code>/conciliacao/lancamentos</code></td><td>Administrador e gestor</td><td>Lançamentos do período com sugestões de notas.</td></tr>
+<tr><td>GET</td><td><code>/conciliacao/notas-livres</code></td><td>Administrador e gestor</td><td>Notas ainda sem lançamento.</td></tr>
+<tr><td>GET</td><td><code>/conciliacao/resumo</code></td><td>Administrador e gestor</td><td>Totais e pendências do período.</td></tr>
+<tr><td>POST</td><td><code>/conciliacao/automatica</code></td><td>Administrador e gestor</td><td>Concilia o que é inequívoco.</td></tr>
+<tr><td>POST</td><td><code>/conciliacao/lancamentos/{id}/vincular|ignorar|desfazer</code></td><td>Administrador e gestor</td><td>Conciliação manual.</td></tr>
+<tr><td>GET</td><td><code>/conciliacao/exportar</code></td><td>Administrador e gestor</td><td>Planilha .xlsx ou .csv do período.</td></tr>
+<tr><td>GET</td><td><code>/bi</code></td><td>Administrador</td><td>Indicadores gerenciais do ano.</td></tr>
+</tbody></table>
+
+
 
 
 
@@ -856,7 +878,7 @@
   <h2>O que foi verificado</h2>
   <table>
     <tr><th style="width:62mm">Verificação</th><th>Resultado</th></tr>
-    <tr><td>260 testes automáticos de integração (banco H2 em modo MySQL) e 11 do agente local (TLS mútuo com certificados reais)</td><td class="ok">passam</td></tr>
+    <tr><td>262 testes automáticos de integração (banco H2 em modo MySQL) e 11 do agente local (TLS mútuo com certificados reais)</td><td class="ok">passam</td></tr>
     <tr><td>Requisitos por etapa: configuração e limites, bloqueio do avanço para todos os papéis, confirmação e anexo, voltar sem exigir, reentrada exige de novo, histórico</td><td class="ok">coberto por teste (5 testes)</td></tr>
     <tr><td>Aprovação em etapas: quem move direto, pedido, aprovação em nome do aprovador, recusa com motivo, retirada, cancelamento automático, etapa só de administrador, requisitos conferidos no pedido e na aprovação</td><td class="ok">coberto por teste (7 testes)</td></tr>
     <tr><td>Painel: atrasados por setor, tempo médio por etapa com prazo (datas controladas), carga por funcionário, abrangência por papel e filtro de setor</td><td class="ok">coberto por teste (5 testes)</td></tr>
@@ -878,6 +900,7 @@
     <tr><td>Agente local ponta a ponta: backend real, agente em modo de teste com .pfx e SEFAZ simulada exigindo certificado de cliente (TLS mútuo); telas conferidas por captura</td><td class="ok">executado</td></tr>
     <tr><td>Fase 5 (RPA): leitura de recibos com PDFBox (baixa, avanço, pendência que impede o avanço, não encontrado/ambíguo/ilegível/repetido), chaves de API (escopo, isolamento, revogação), CNDs (aviso crítico uma vez, processo de regularização, vencidas) e caixa postal (intimação crítica abre processo, reenvio idempotente)</td><td class="ok">coberto por teste (10 testes)</td></tr>
     <tr><td>Fase 6 (comunicação): configuração de e-mail e WhatsApp só do administrador (senha nunca devolvida), envio com histórico, link mágico de uso único, isolamento entre clientes e escritórios, protocolo de entrega (visto e confirmação), chamados do portal e do escritório</td><td class="ok">coberto por teste (7 testes)</td></tr>
+    <tr><td>Fase 7 (conciliação e BI): importação OFX idempotente, conciliação automática só do inequívoco e manual, tipo certo (crédito × saída, débito × entrada), isolamento entre escritórios, exportação xlsx e csv sem injeção de fórmula e BI restrito ao administrador</td><td class="ok">coberto por teste (2 testes)</td></tr>
     <tr><td>Build do frontend com verificação de tipos</td><td class="ok">passa</td></tr>
   </table>
   <p>Esse teste com MySQL real encontrou dois defeitos que o H2 não revelava (parâmetro de codificação da conexão e health check de e-mail derrubando a aplicação); ambos já foram corrigidos.</p>
@@ -935,11 +958,11 @@
 <!-- ============================ 10 ============================ -->
 <section>
   <h1>10. Próximos passos recomendados</h1>
-  <h2>Roteiro em fases (a Matriz Operacional e as seis primeiras estão concluídas)</h2>
+  <h2>Roteiro em fases (todas as sete fases estão concluídas)</h2>
   <ol>
     <li><strong>Fase 5 — RPA e recibos:</strong> <em>concluída</em> (recibos com PDFBox, <code>cliente_cnd</code>, <code>caixa_postal_fiscal</code> e chaves de API). Falta construir os robôs que capturam dados dos portais.</li>
     <li><strong>Fase 6 — Comunicação:</strong> <em>concluída</em> (Configurações, e-mail, WhatsApp, portal do cliente por link mágico, protocolo de entrega e chamados). Falta o envio automático de lembretes de prazo ao cliente.</li>
-    <li><strong>Fase 7 — Conciliação e BI:</strong> conciliação fiscal, importação OFX, exportação em planilha (xlsx/csv) e indicadores de BI.</li>
+    <li><strong>Fase 7 — Conciliação e BI:</strong> <em>concluída</em> (extrato OFX, conciliação com as notas fiscais, exportação em xlsx e csv e painel de BI). Falta ligar o extrato direto ao banco (Open Finance) e conciliar parcial ou agrupado (um pagamento para várias notas).</li>
   </ol>
   <h2>Antes de qualquer uso real</h2>
   <ol>
@@ -1068,12 +1091,17 @@
 <li>Enviar documento com protocolo: escolher um documento do GED e acompanhar visto e confirmação (A, G).</li>
 <li>Atender chamados: menu Chamados (A, G, U).</li>
 </ul>
+<h2>11.10d Conciliação e BI</h2>
+<ul>
+<li>Conciliar: menu Conciliação → escolher a empresa e o período → importar o extrato OFX → conciliar automaticamente → vincular, ignorar ou desfazer o que sobrar (A, G). Exportar em Excel ou CSV.</li>
+<li>BI: menu BI, com o ano desejado (só A).</li>
+</ul>
 <h2>11.11 O que o sistema ainda não faz</h2>
 <ul>
-<li>Não envia SMS; não captura dados dos portais do governo (só recebe o que robôs externos enviam); não concilia extratos OFX nem tem BI (Fase 7); não tem aplicativo de celular nativo (a tela se adapta ao celular).</li>
+<li>Não envia SMS; não captura dados dos portais do governo (só recebe o que robôs externos enviam); não tem aplicativo de celular nativo (a tela se adapta ao celular).</li>
 <li>O editor de fluxos usa uma matriz de transições e botões de subir e descer (não é um quadro de arrastar nós).</li>
 <li>Não há recuperação de senha por e-mail: a senha é zerada pelo administrador (ou pelo próprio fluxo de primeiro acesso).</li>
-<li>Não exporta relatórios em planilha, só em PDF (planilha na Fase 7); não há comentários com menção de pessoas nem anexos no chat.</li>
+<li>A conciliação não lê extrato direto do banco (Open Finance) e não concilia um pagamento com várias notas de uma vez; o relatório de processos continua só em PDF; não há comentários com menção de pessoas nem anexos no chat.</li>
 <li>A leitura de certificados do Windows e a SEFAZ real ainda não foram exercitadas em ambiente de produção.</li>
 <li>Entregas compartilhadas por mais de um setor em versões antigas ficaram com o primeiro setor na migração.</li>
 </ul>

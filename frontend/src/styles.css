@@ -1265,3 +1265,22 @@ tr.mx-inativa th { color: var(--suave); }
 .balao { background: var(--bg); border: 1px solid var(--borda); border-radius: 10px; padding: .55rem .8rem; margin: .5rem 0; max-width: 85%; }
 .balao.meu { margin-left: auto; background: var(--azul-fundo); }
 .balao p { margin: .2rem 0 0; white-space: pre-wrap; }
+
+/* Conciliação e BI */
+.grade-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .8rem; }
+.grade-numeros > div { background: var(--bg); border: 1px solid var(--borda); border-radius: 10px; padding: .6rem .8rem; }
+.grade-numeros small { display: block; color: var(--suave); }
+.grade-numeros b { font-size: 1.15rem; }
+.botao-arquivo { display: inline-flex; align-items: center; padding: .5rem .9rem; border-radius: 8px; cursor: pointer; }
+.barras { display: flex; align-items: flex-end; gap: .4rem; height: 180px; }
+.barra-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; text-align: center; }
+.barra-col small { color: var(--suave); }
+.pilha { display: flex; flex-direction: column-reverse; border-radius: 4px 4px 0 0; overflow: hidden; min-height: 2px; }
+.duo { flex: 1; display: flex; align-items: flex-end; gap: 2px; }
+.duo span { flex: 1; border-radius: 3px 3px 0 0; min-height: 2px; }
+.seg-ok, .seg-saida { background: #2e9e5b; }
+.seg-aberta, .seg-entrada { background: #d9a21b; }
+.seg-atraso { background: #c8453a; }
+.legenda span { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin: 0 .3rem 0 .8rem; vertical-align: middle; }
+.legenda span:first-child { margin-left: 0; }
+.barra label.inline { margin-left: auto; display: flex; align-items: center; gap: .4rem; }

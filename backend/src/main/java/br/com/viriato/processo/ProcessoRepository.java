@@ -16,6 +16,7 @@ public interface ProcessoRepository extends JpaRepository<Processo, Long>, JpaSp
     List<Processo> findByTenantIdAndObrigacaoModeloIdAndCompetenciaAno(Long tenantId, Long modeloId, Integer ano);
     List<Processo> findByTenantIdAndIdIn(Long tenantId, java.util.Collection<Long> ids);
     List<Processo> findByTenantIdAndCompetenciaAnoAndCompetenciaMes(Long tenantId, Integer ano, Integer mes);
+    List<Processo> findByTenantIdAndCompetenciaAno(Long tenantId, Integer ano);
     List<Processo> findTop200ByTenantIdAndClienteIdOrderByIdDesc(Long tenantId, Long clienteId);
 
     // Processos EM ANDAMENTO que usam cada cadastro: só eles impedem apagar o cadastro.

@@ -18,6 +18,9 @@ interface ProtocoloEntregaRepository extends JpaRepository<ProtocoloEntrega, Lon
     Optional<ProtocoloEntrega> findByIdAndTenantId(Long id, Long tenantId);
     Optional<ProtocoloEntrega> findByIdAndTenantIdAndClienteId(Long id, Long tenantId, Long clienteId);
     List<ProtocoloEntrega> findTop200ByTenantIdOrderByIdDesc(Long tenantId);
+    long countByTenantId(Long tenantId);
+    long countByTenantIdAndVisualizadoEmIsNotNull(Long tenantId);
+    long countByTenantIdAndConfirmadoEmIsNotNull(Long tenantId);
     List<ProtocoloEntrega> findTop200ByTenantIdAndClienteIdOrderByIdDesc(Long tenantId, Long clienteId);
 }
 
@@ -25,6 +28,7 @@ interface ChamadoRepository extends JpaRepository<Chamado, Long> {
     Optional<Chamado> findByIdAndTenantId(Long id, Long tenantId);
     Optional<Chamado> findByIdAndTenantIdAndClienteId(Long id, Long tenantId, Long clienteId);
     List<Chamado> findTop200ByTenantIdOrderByAtualizadoEmDesc(Long tenantId);
+    long countByTenantIdAndStatus(Long tenantId, Chamado.Status status);
     List<Chamado> findTop200ByTenantIdAndClienteIdOrderByAtualizadoEmDesc(Long tenantId, Long clienteId);
 }
 

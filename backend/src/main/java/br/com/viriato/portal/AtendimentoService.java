@@ -189,6 +189,15 @@ public class AtendimentoService {
                         x.getStatus() == br.com.viriato.processo.StatusProcesso.CONCLUIDO ? "Concluído" : x.getStatus() == br.com.viriato.processo.StatusProcesso.CANCELADO ? "Cancelado" : "Em andamento")).toList();
     }
 
+    public record Estatisticas(long protocolos, long vistos, long confirmados, Map<String, Long> chamadosPorStatus) {}
+
+    /** Números para o BI: protocolos enviados, vistos e confirmados, e chamados por situação. */
+    public Estatisticas estatisticas(Long tid) {
+        Map<String, Long> por = new java.util.LinkedHashMap<>();
+        for (Chamado.Status st : Chamado.Status.values()) por.put(st.name(), chamados.countByTenantIdAndStatus(tid, st));
+        return new Estatisticas(protocolos.countByTenantId(tid), protocolos.countByTenantIdAndVisualizadoEmIsNotNull(tid), protocolos.countByTenantIdAndConfirmadoEmIsNotNull(tid), por);
+    }
+
     // ------------------------------------------------------------ auxiliares
     private Chamado novo(Long tid, Long clienteId, String assunto, Chamado.Origem origem, String email) {
         String a = assunto == null ? "" : assunto.trim();

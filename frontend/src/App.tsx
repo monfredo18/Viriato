@@ -6,6 +6,8 @@ import { useAuth } from './auth'
 import Sino from './Sino'
 import Configuracoes from './pages/Configuracoes'
 import Chamados from './pages/Chamados'
+import Conciliacao from './pages/Conciliacao'
+import BiPagina from './pages/Bi'
 import Ajuda from './Ajuda'
 import Avatar from './Avatar'
 import Perfil from './Perfil'
@@ -33,6 +35,8 @@ const ITENS: { para: string; rotulo: string; icone: NomeIcone; fim?: boolean; so
   { para: '/painel', rotulo: 'Painel', icone: 'painel' },
   { para: '/cadastros', rotulo: 'Cadastros', icone: 'cadastros' },
   { para: '/obrigacoes', rotulo: 'Obrigações', icone: 'fluxos' },
+  { para: '/conciliacao', rotulo: 'Conciliação', icone: 'relatorios', soGestao: true },
+  { para: '/bi', rotulo: 'BI', icone: 'painel', soAdmin: true },
   { para: '/chamados', rotulo: 'Chamados', icone: 'enviar' },
   { para: '/usuarios', rotulo: 'Usuários', icone: 'usuarios' },
   { para: '/relatorios', rotulo: 'Relatórios', icone: 'relatorios' },
@@ -159,6 +163,8 @@ function Layout() {
             <Route path="/painel" element={<Painel />} />
             <Route path="/cadastros" element={<Cadastros />} />
             <Route path="/cadastros/empresas/:id" element={<EmpresaFicha />} />
+            <Route path="/conciliacao" element={<Conciliacao />} />
+            {ehAdmin && <Route path="/bi" element={<BiPagina />} />}
             <Route path="/chamados" element={<Chamados />} />
             <Route path="/configuracoes" element={<Configuracoes />} />
             <Route path="/obrigacoes" element={<Obrigacoes />} />

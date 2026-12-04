@@ -219,6 +219,14 @@ Visão de alta densidade ("gestão à vista") que substitui a planilha legada de
 - **Chamados:** o cliente abre pelo portal; o escritório responde em *Chamados* (`/api/chamados`), muda a situação e o cliente é avisado por e-mail.
 - Migrações `V28` e `V29`.
 
+## Conciliação fiscal, exportação e BI (Fase 7)
+
+- **Extrato OFX:** `POST /api/conciliacao/extratos` (admin/gestor; multipart `arquivo` e `clienteId`) lê OFX v1 e v2 (até 5 MB e 20 mil lançamentos) sem analisador de XML, então não há XXE. É **idempotente**: o mesmo arquivo é recusado e lançamentos já importados (conta + FITID) não duplicam.
+- **Conciliação:** crédito casa com nota de saída e débito com nota de entrada (as notas vêm dos XMLs do GED), de mesmo valor e de 3 dias antes a 120 dias depois da emissão. `POST /api/conciliacao/automatica` só concilia o que é inequívoco; empates ficam para a pessoa (`vincular`, `ignorar`, `desfazer`). Uma nota concilia com um único lançamento. Consultas: `GET /api/conciliacao/lancamentos`, `/notas-livres` e `/resumo` (créditos, notas de saída, diferença, pendências).
+- **Exportação:** `GET /api/conciliacao/exportar?clienteId=&ano=&mes=&formato=xlsx|csv`. O .xlsx (Apache POI) tem as abas Resumo, Lançamentos e Notas sem lançamento, com cabeçalho congelado, filtro e cores; o CSV usa `;` e BOM. Textos que começam com `=`, `+`, `-` ou `@` recebem `'` para a planilha não executar fórmula.
+- **BI (só administrador):** `GET /api/bi?ano=` traz obrigações por mês (concluídas, em andamento e atrasadas), notas de saída e entrada por mês, empresas por regime, protocolos, chamados e conciliação. Telas **Conciliação** (admin/gestor) e **BI** (admin).
+- Migração `V30`.
+
 ## Produção (sugestão AWS)
 
 ECS Fargate (backend + frontend) · RDS MySQL · S3 com bloqueio de acesso público e criptografia · Task Role do ECS com permissão só no bucket · HTTPS no ALB. As imagens são geradas pelos `Dockerfile` de `backend/` e `frontend/`.
