@@ -25,7 +25,8 @@ public class SegurancaConfig {
 
     @Bean
     SecurityFilterChain chain(HttpSecurity http, JwtFilter jwtFilter, br.com.viriato.agente.AgenteFilter agenteFilter,
-                                br.com.viriato.integracao.IntegracaoFilter integracaoFilter) throws Exception {
+                                br.com.viriato.integracao.IntegracaoFilter integracaoFilter,
+                                br.com.viriato.portal.PortalFilter portalFilter) throws Exception {
         http.csrf(c -> c.disable())
             .cors(c -> {})
             .headers(h -> h
@@ -38,13 +39,16 @@ public class SegurancaConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/**", "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/portal/entrar").permitAll()   // link mágico: ainda sem sessão
+                .requestMatchers("/api/portal/**").hasRole("PORTAL")   // só a sessão do portal (PortalFilter)
                 .requestMatchers("/api/agente/**").hasRole("AGENTE")   // só o token do agente (AgenteFilter)
                 .requestMatchers("/api/integracao/**").hasAnyRole("INTEGRACAO", "ADMIN", "GESTOR")   // robô com X-API-Key ou administrador/gestor
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll())
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(agenteFilter, JwtFilter.class)
-            .addFilterAfter(integracaoFilter, JwtFilter.class);
+            .addFilterAfter(integracaoFilter, JwtFilter.class)
+            .addFilterAfter(portalFilter, JwtFilter.class);
         return http.build();
     }
 

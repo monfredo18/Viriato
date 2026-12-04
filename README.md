@@ -103,7 +103,7 @@ Menu lateral (Início, Processos, Painel, Cadastros, Entregas, Usuários, Relat�
 - **Auditoria de acesso:** entradas, tentativas recusadas e conta bloqueada, com endereço e navegador. **2FA obrigatório para administradores** com `SEGURANCA_EXIGIR_2FA_ADMIN=true`.
 - **LGPD (administrador):** em Usuários, *Dados (LGPD)* exporta todos os dados pessoais da pessoa (PDF ou JSON) e anonimiza o titular (nome e e-mail neutros, conta inativa, foto, chat e notificações apagados; processos e histórico ficam com o nome neutro). Também há exportação e anonimização de empresa atendida (`/api/lgpd`).
 - **PDFs** com a fonte IBM Plex Sans embutida em UTF-8 (qualquer acento sai certo). Listas de usuários, fluxos e notificações aceitam `pagina` e `tamanho` (total nos cabeçalhos `X-Total-Count` e `X-Total-Pages`).
-- Limitações: sem recuperação de senha por e-mail (o suporte zera); o limite por endereço fica em memória (cada instância conta a sua).
+- Limitações: a recuperação de senha por e-mail ainda não existe (o suporte zera); o limite por endereço fica em memória (cada instância conta a sua).
 
 ### CRM contábil (ficha da empresa atendida)
 
@@ -192,6 +192,7 @@ Ver `.env.example` e `backend/src/main/resources/application.yml`. Obrigatórias
 | `VIRIATO_UPLOAD_EXTENSOES` | Extensões aceitas no envio de arquivos |
 | `VIRIATO_CLAMAV_HABILITADO`, `VIRIATO_CLAMAV_HOST`, `VIRIATO_CLAMAV_PORTA` | Antivírus ClamAV (clamd). Padrão: desligado |
 | `VIRIATO_SEFAZ_HABILITADO`, `VIRIATO_SEFAZ_AMBIENTE`, `VIRIATO_SEFAZ_URL`, `VIRIATO_SEFAZ_CRON` | Consulta à SEFAZ (DF-e) pelo agente: liga, ambiente (`producao` ou `homologacao`), endereço do serviço e agendamento |
+| `VIRIATO_PORTAL_URL` | Endereço público do sistema, usado no link mágico enviado ao cliente (padrão `http://localhost:5173`) |
 | `VIRIATO_AGENTE_CONECTADO`, `VIRIATO_AGENTE_ESPERA` | Agente local: segundos sem sinal até contar como desconectado (45) e quanto o sistema espera pela resposta dele (90) |
 | `VIRIATO_RPA_ENTREGA_REGULARIZACAO`, `VIRIATO_RPA_ENTREGA_INTIMACAO` | Nomes das entregas usadas para abrir processos de regularização (CND) e de intimação (padrões "Regularização fiscal" e "Intimação fiscal") |
 | `AUTOMACAO_TENTATIVAS`, `AUTOMACAO_RETRY_BASE_SEGUNDOS` | Tentativas das automações (padrão 3) e espera base entre elas (padrão 60 s, dobrando) |
@@ -206,6 +207,17 @@ Visão de alta densidade ("gestão à vista") que substitui a planilha legada de
 - **Importação:** `POST /api/importacao/planilha-declaracoes` (multipart `arquivo`; `ano`, `anoBase` para abas anuais, `confirmar=false` simula, `criarEmpresas`). Idempotente e sem sobrescrever o que foi lançado à mão. As heurísticas de leitura das colunas são suposições; confira a simulação antes de confirmar.
 - **Fase 5:** o recibo baixado pelo RPA preenche número do recibo e data de transmissão (origem `RECIBO_RPA`).
 - Migração `V27`; permissões: administrador e gestor editam tudo, usuário só onde é o responsável.
+
+## Comunicação, Configurações e Portal do cliente (Fase 6)
+
+- **Configurações** (engrenagem ao lado do sino, só administrador e gestor): reúne tudo o que é configuração. **E-mail** (servidor SMTP com provedores prontos: Gmail, Outlook, Locaweb, UOL ou outro), **WhatsApp**, **Chaves de API** e **Feriados fiscais**. Servidor de e-mail, WhatsApp e chaves só o **administrador** altera; senha e token ficam cifrados (AES-256-GCM) e nunca voltam para a tela.
+- **E-mail:** `GET/PUT/DELETE /api/configuracoes/email`, `POST .../email/testar`. Só informar provedor, e-mail e senha (Gmail e Microsoft 365 pedem senha de app).
+- **WhatsApp:** sem configurar nada, o botão abre a conversa (`wa.me`) com a mensagem pronta. Com um gateway HTTPS próprio (`POST {numero, mensagem, origem}` com `Authorization: Bearer`), o envio é automático. Rotas `GET/PUT/DELETE /api/configuracoes/whatsapp` e `POST .../whatsapp/testar`.
+- **Envio ao cliente:** aba *Mensagens* na ficha da empresa (`POST /api/comunicacao/enviar`, `GET /api/comunicacao/mensagens`, `GET /api/comunicacao/canais`); tudo fica registrado em `mensagem_saida`.
+- **Portal do cliente:** o escritório gera um **link mágico** por contato (`POST /api/clientes/{id}/portal/convites`; vale 1 hora, abre uma vez e é enviado por e-mail). O cliente acessa `/portal`, com sessão de 8 h no cabeçalho `X-Portal-Token`; só vê as rotas `/api/portal/**` da própria empresa (documentos, situação das obrigações e chamados). Variável `VIRIATO_PORTAL_URL` define o endereço público usado no link.
+- **Protocolo de entrega:** `POST /api/protocolos` (admin/gestor) disponibiliza um documento do GED; o portal registra *visto* e *confirmação* (data, e-mail e IP) e guarda o SHA-256 do arquivo.
+- **Chamados:** o cliente abre pelo portal; o escritório responde em *Chamados* (`/api/chamados`), muda a situação e o cliente é avisado por e-mail.
+- Migrações `V28` e `V29`.
 
 ## Produção (sugestão AWS)
 

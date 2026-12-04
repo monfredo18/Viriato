@@ -5,6 +5,7 @@ import Icone, { type NomeIcone } from './Icones'
 import { useAuth } from './auth'
 import Sino from './Sino'
 import Configuracoes from './pages/Configuracoes'
+import Chamados from './pages/Chamados'
 import Ajuda from './Ajuda'
 import Avatar from './Avatar'
 import Perfil from './Perfil'
@@ -32,6 +33,7 @@ const ITENS: { para: string; rotulo: string; icone: NomeIcone; fim?: boolean; so
   { para: '/painel', rotulo: 'Painel', icone: 'painel' },
   { para: '/cadastros', rotulo: 'Cadastros', icone: 'cadastros' },
   { para: '/obrigacoes', rotulo: 'Obrigações', icone: 'fluxos' },
+  { para: '/chamados', rotulo: 'Chamados', icone: 'enviar' },
   { para: '/usuarios', rotulo: 'Usuários', icone: 'usuarios' },
   { para: '/relatorios', rotulo: 'Relatórios', icone: 'relatorios' },
   { para: '/automacao', rotulo: 'Automação fiscal', icone: 'automacao', soGestao: true },
@@ -157,6 +159,7 @@ function Layout() {
             <Route path="/painel" element={<Painel />} />
             <Route path="/cadastros" element={<Cadastros />} />
             <Route path="/cadastros/empresas/:id" element={<EmpresaFicha />} />
+            <Route path="/chamados" element={<Chamados />} />
             <Route path="/configuracoes" element={<Configuracoes />} />
             <Route path="/obrigacoes" element={<Obrigacoes />} />
             <Route path="/entregas" element={<Navigate to="/obrigacoes" replace />} />

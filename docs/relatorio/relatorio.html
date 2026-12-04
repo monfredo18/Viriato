@@ -502,12 +502,23 @@
     <li><strong>Suposição declarada:</strong> as heurísticas do importador (cabeçalhos, blocos mensais, ano base das abas anuais, leitura da situação fiscal) foram calibradas com a planilha real, mas o significado das colunas não foi confirmado com o usuário; revise sempre a simulação. Os testes usam apenas dados sintéticos.</li>
   </ul>
 
+  <h2>3.26 Configurações, comunicação e portal do cliente</h2>
+  <ul>
+    <li><strong>Configurações:</strong> a engrenagem ao lado do sino leva a uma tela única com <em>E-mail</em>, <em>WhatsApp</em>, <em>Chaves de API</em> e <em>Feriados fiscais</em>. Servidor de e-mail, WhatsApp e chaves de API são só do administrador; os feriados também do gestor. As chaves de API e os feriados saíram das telas onde ficavam.</li>
+    <li><strong>E-mail simples de configurar:</strong> escolhe-se o provedor (Gmail, Outlook/Microsoft 365, Locaweb, UOL ou outro), informa-se e-mail e senha e testa-se o envio. A senha fica cifrada com AES-256-GCM e nunca volta para a tela; deixar em branco ao salvar mantém a atual.</li>
+    <li><strong>WhatsApp:</strong> sem gateway, o sistema gera o link de conversa com a mensagem pronta; com um gateway HTTPS próprio, envia sozinho. A URL do gateway passa pela mesma validação anti-SSRF das automações.</li>
+    <li><strong>Envio e histórico:</strong> aba <em>Mensagens</em> na ficha da empresa, com e-mail ou WhatsApp para um contato ou destinatário avulso; cada envio (enviado, falhou ou aberto no WhatsApp) fica em <code>mensagem_saida</code> e na auditoria.</li>
+    <li><strong>Portal do cliente:</strong> o administrador ou gestor gera um <strong>link mágico</strong> para um contato; o token tem 256 bits, só o hash é guardado, vale 1 hora e abre uma única vez. Ele vira uma sessão de 8 horas, aceita apenas em <code>/api/portal/**</code> (o login de funcionário não vale ali e a sessão do portal não vale em nenhuma rota do escritório). A tela <code>/portal</code> mostra documentos, situação das obrigações (sem notas internas) e chamados da própria empresa.</li>
+    <li><strong>Protocolo de entrega:</strong> o documento do GED é disponibilizado com um código <code>PRT-aaaa-nnnnnn</code> e o SHA-256 do arquivo; o portal registra quando o cliente viu e quando confirmou o recebimento (data, e-mail e IP).</li>
+    <li><strong>Chamados:</strong> aberto pelo cliente no portal ou pelo escritório; o escritório responde, muda a situação (aberto, em andamento, respondido, fechado) e o cliente recebe o aviso por e-mail.</li>
+  </ul>
+
 </section>
 
 <!-- ============================ 5 ============================ -->
 <section>
   <h1>5. Modelo de dados</h1>
-  <p>Todas as tabelas de negócio têm a coluna <code>tenant_id</code>, e toda consulta filtra por ela. O esquema é criado e versionado pelo Flyway, em vinte e sete migrações: <code>V1</code> (base), <code>V2</code> (empresas atendidas, setores, entregas e setor do funcionário), <code>V3</code> (empresa, entrega e setor no processo) <code>V4</code> (processo encerrado pode ficar sem fluxo) <code>V5</code> (número da empresa; o número do processo deixa de ser único) <code>V6</code> (detalhes da notificação) <code>V7</code> (nome do responsável apagado no processo) <code>V8</code> (login por nome: e-mail opcional, senha provisória e versão da sessão), <code>V9</code> (requisitos por etapa), <code>V10</code> (aprovação em etapas) <code>V11</code> (automações) <code>V12</code> (servidor de e-mail da empresa) <code>V13</code> (retira o envio de e-mail: apaga as automações de e-mail e o servidor de e-mail guardado) <code>V14</code> (chat de ajuda com os administradores) <code>V15</code> (foto de perfil) e <code>V16</code> (bloqueio de conta, duas etapas, sessões encerradas e auditoria) <code>V17</code> (entrega exclusiva do setor), <code>V18</code> (toda entrega pertence a um setor) <code>V19</code> (prazo padrão da entrega em data), <code>V20</code> (auditoria com IP e navegador; fila de automações), <code>V21</code> (anonimização LGPD), <code>V22</code> (CRM contábil), <code>V23</code> (calendário, matriz de obrigações, recorrência, dependências e campos extras), <code>V24</code> (GED, XMLs fiscais e DF-e) <code>V25</code> (agente local e certificados) <code>V26</code> (RPA: padrão do recibo, chaves de integração, certidões e caixa postal fiscal) e <code>V27</code> (Matriz Operacional: grupos econômicos, histórico de regime, checkpoints e notas de célula).</p>
+  <p>Todas as tabelas de negócio têm a coluna <code>tenant_id</code>, e toda consulta filtra por ela. O esquema é criado e versionado pelo Flyway, em vinte e nove migrações: <code>V1</code> (base), <code>V2</code> (empresas atendidas, setores, entregas e setor do funcionário), <code>V3</code> (empresa, entrega e setor no processo) <code>V4</code> (processo encerrado pode ficar sem fluxo) <code>V5</code> (número da empresa; o número do processo deixa de ser único) <code>V6</code> (detalhes da notificação) <code>V7</code> (nome do responsável apagado no processo) <code>V8</code> (login por nome: e-mail opcional, senha provisória e versão da sessão), <code>V9</code> (requisitos por etapa), <code>V10</code> (aprovação em etapas) <code>V11</code> (automações) <code>V12</code> (servidor de e-mail da empresa) <code>V13</code> (retira o envio de e-mail: apaga as automações de e-mail e o servidor de e-mail guardado) <code>V14</code> (chat de ajuda com os administradores) <code>V15</code> (foto de perfil) e <code>V16</code> (bloqueio de conta, duas etapas, sessões encerradas e auditoria) <code>V17</code> (entrega exclusiva do setor), <code>V18</code> (toda entrega pertence a um setor) <code>V19</code> (prazo padrão da entrega em data), <code>V20</code> (auditoria com IP e navegador; fila de automações), <code>V21</code> (anonimização LGPD), <code>V22</code> (CRM contábil), <code>V23</code> (calendário, matriz de obrigações, recorrência, dependências e campos extras), <code>V24</code> (GED, XMLs fiscais e DF-e) <code>V25</code> (agente local e certificados) <code>V26</code> (RPA: padrão do recibo, chaves de integração, certidões e caixa postal fiscal) <code>V27</code> (Matriz Operacional: grupos econômicos, histórico de regime, checkpoints e notas de célula), <code>V28</code> (configuração de e-mail e WhatsApp e registro de mensagens) e <code>V29</code> (portal do cliente, protocolo de entrega e chamados).</p>
   <figure>
     <svg viewBox="0 0 700 290" width="100%" role="img" aria-label="Relações entre as tabelas">
       <defs><marker id="e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#667085"/></marker>
@@ -733,6 +744,22 @@
 <tr><td>GET/POST</td><td><code>/clientes/{id}/historico-regime</code></td><td>Leitura: Contábil; escrita: administrador e gestor</td><td>Histórico de regime tributário.</td></tr>
 <tr><td>POST</td><td><code>/importacao/planilha-declaracoes</code></td><td>Administrador e gestor</td><td>Importa a planilha legada (multipart; <code>confirmar=false</code> simula).</td></tr>
 </tbody></table>
+<h2>Comunicação, Configurações e Portal</h2><table class="longa"><thead><tr><th style="width:9%">Método</th><th style="width:34%">Rota</th><th style="width:19%">Quem pode</th><th>O que faz</th></tr></thead><tbody>
+<tr><td>GET/PUT/DELETE</td><td><code>/configuracoes/email</code></td><td>Administrador</td><td>Servidor de e-mail (a senha nunca é devolvida).</td></tr>
+<tr><td>POST</td><td><code>/configuracoes/email/testar</code></td><td>Administrador</td><td>Envia um e-mail de teste.</td></tr>
+<tr><td>GET/PUT/DELETE</td><td><code>/configuracoes/whatsapp</code></td><td>Administrador</td><td>Gateway de WhatsApp.</td></tr>
+<tr><td>POST</td><td><code>/configuracoes/whatsapp/testar</code></td><td>Administrador</td><td>Envia um WhatsApp de teste.</td></tr>
+<tr><td>GET</td><td><code>/comunicacao/canais</code></td><td>Qualquer pessoa logada</td><td>Quais canais estão ligados.</td></tr>
+<tr><td>POST</td><td><code>/comunicacao/enviar</code></td><td>Qualquer pessoa logada</td><td>Envia e-mail ou WhatsApp (devolve o link quando é manual).</td></tr>
+<tr><td>GET</td><td><code>/comunicacao/mensagens</code></td><td>Qualquer pessoa logada</td><td>Histórico (opcional <code>clienteId</code>).</td></tr>
+<tr><td>POST</td><td><code>/clientes/{id}/portal/convites</code></td><td>Administrador e gestor</td><td>Gera o link mágico e tenta enviá-lo por e-mail.</td></tr>
+<tr><td>POST/GET</td><td><code>/protocolos</code></td><td>Criar: administrador e gestor</td><td>Protocolo de entrega de documento do GED; lista com situação.</td></tr>
+<tr><td>GET/POST/PATCH</td><td><code>/chamados[/{id}[/mensagens]]</code></td><td>Equipe do escritório</td><td>Lista, abre, responde e muda a situação dos chamados.</td></tr>
+<tr><td>POST</td><td><code>/portal/entrar</code></td><td>Público (link mágico)</td><td>Troca o link por uma sessão do portal; limitado por endereço.</td></tr>
+<tr><td>GET/POST</td><td><code>/portal/**</code></td><td>Sessão do portal (<code>X-Portal-Token</code>)</td><td>Documentos, confirmação, obrigações e chamados da própria empresa.</td></tr>
+</tbody></table>
+
+
 
 
 
@@ -759,7 +786,7 @@
     <p>Esta lista existe para que nada seja descoberto tarde demais. Itens marcados com <strong>(prioridade)</strong> devem ser resolvidos antes de qualquer uso real.</p>
   </div>
   <ol>
-    <li><strong>Sem recuperação de senha por e-mail</strong> (o envio de e-mail foi retirado do sistema): quem esquece a senha pede ao suporte, que zera. A verificação em duas etapas é opcional, não obrigatória.</li>
+    <li><strong>Sem recuperação de senha por e-mail</strong> (o envio de e-mail do cliente foi reintroduzido na Fase 6, mas a recuperação de senha ainda não o usa): quem esquece a senha pede ao suporte, que zera. A verificação em duas etapas é opcional, não obrigatória.</li>
     <li><strong>Sessão em cookie HttpOnly</strong> (SameSite=Strict, Secure em HTTPS) com proteção CSRF por duplo envio: o token não fica no <code>localStorage</code>. O cabeçalho Bearer só vale com <code>VIRIATO_ACEITAR_BEARER=true</code>.</li>
     <li>Além do bloqueio por conta, há limite por endereço de origem (20 tentativas por minuto em <code>POST /api/auth/**</code>, HTTP 429). A contagem fica em memória: cada instância do backend conta a sua.</li>
     <li><strong>Segredo de exemplo:</strong> o sistema <em>se recusa a subir</em> com o <code>JWT_SECRET</code> de exemplo, a não ser que <code>VIRIATO_JWT_PERMITIR_PADRAO=true</code> (o <code>docker-compose.yml</code> liga isso só para uso local). Em produção, defina o seu e remova a permissão.</li>
@@ -829,7 +856,7 @@
   <h2>O que foi verificado</h2>
   <table>
     <tr><th style="width:62mm">Verificação</th><th>Resultado</th></tr>
-    <tr><td>253 testes automáticos de integração (banco H2 em modo MySQL) e 11 do agente local (TLS mútuo com certificados reais)</td><td class="ok">passam</td></tr>
+    <tr><td>260 testes automáticos de integração (banco H2 em modo MySQL) e 11 do agente local (TLS mútuo com certificados reais)</td><td class="ok">passam</td></tr>
     <tr><td>Requisitos por etapa: configuração e limites, bloqueio do avanço para todos os papéis, confirmação e anexo, voltar sem exigir, reentrada exige de novo, histórico</td><td class="ok">coberto por teste (5 testes)</td></tr>
     <tr><td>Aprovação em etapas: quem move direto, pedido, aprovação em nome do aprovador, recusa com motivo, retirada, cancelamento automático, etapa só de administrador, requisitos conferidos no pedido e na aprovação</td><td class="ok">coberto por teste (7 testes)</td></tr>
     <tr><td>Painel: atrasados por setor, tempo médio por etapa com prazo (datas controladas), carga por funcionário, abrangência por papel e filtro de setor</td><td class="ok">coberto por teste (5 testes)</td></tr>
@@ -850,6 +877,7 @@
     <tr><td>Fases 1 a 4 e agente local: cookie/CSRF, limite por IP, upload seguro, fila de automações, LGPD, CRM, calendário e recorrência, GED e XMLs, pareamento e tarefas do agente (211 testes de backend, 11 do agente)</td><td class="ok">coberto por teste</td></tr>
     <tr><td>Agente local ponta a ponta: backend real, agente em modo de teste com .pfx e SEFAZ simulada exigindo certificado de cliente (TLS mútuo); telas conferidas por captura</td><td class="ok">executado</td></tr>
     <tr><td>Fase 5 (RPA): leitura de recibos com PDFBox (baixa, avanço, pendência que impede o avanço, não encontrado/ambíguo/ilegível/repetido), chaves de API (escopo, isolamento, revogação), CNDs (aviso crítico uma vez, processo de regularização, vencidas) e caixa postal (intimação crítica abre processo, reenvio idempotente)</td><td class="ok">coberto por teste (10 testes)</td></tr>
+    <tr><td>Fase 6 (comunicação): configuração de e-mail e WhatsApp só do administrador (senha nunca devolvida), envio com histórico, link mágico de uso único, isolamento entre clientes e escritórios, protocolo de entrega (visto e confirmação), chamados do portal e do escritório</td><td class="ok">coberto por teste (7 testes)</td></tr>
     <tr><td>Build do frontend com verificação de tipos</td><td class="ok">passa</td></tr>
   </table>
   <p>Esse teste com MySQL real encontrou dois defeitos que o H2 não revelava (parâmetro de codificação da conexão e health check de e-mail derrubando a aplicação); ambos já foram corrigidos.</p>
@@ -907,10 +935,10 @@
 <!-- ============================ 10 ============================ -->
 <section>
   <h1>10. Próximos passos recomendados</h1>
-  <h2>Roteiro em fases (a Matriz Operacional e as cinco primeiras estão concluídas)</h2>
+  <h2>Roteiro em fases (a Matriz Operacional e as seis primeiras estão concluídas)</h2>
   <ol>
     <li><strong>Fase 5 — RPA e recibos:</strong> <em>concluída</em> (recibos com PDFBox, <code>cliente_cnd</code>, <code>caixa_postal_fiscal</code> e chaves de API). Falta construir os robôs que capturam dados dos portais.</li>
-    <li><strong>Fase 6 — Comunicação:</strong> e-mail e WhatsApp, portal do cliente por link mágico, protocolo de entrega e chamados.</li>
+    <li><strong>Fase 6 — Comunicação:</strong> <em>concluída</em> (Configurações, e-mail, WhatsApp, portal do cliente por link mágico, protocolo de entrega e chamados). Falta o envio automático de lembretes de prazo ao cliente.</li>
     <li><strong>Fase 7 — Conciliação e BI:</strong> conciliação fiscal, importação OFX, exportação em planilha (xlsx/csv) e indicadores de BI.</li>
   </ol>
   <h2>Antes de qualquer uso real</h2>
@@ -998,7 +1026,7 @@
 <li>Notificações no sistema, só para o gestor do setor: processo aberto, movido, concluído, comentado, reatribuído, cancelado, pedido de aprovação (para os administradores quando a etapa é só deles) e alertas de prazo, com quem fez, empresa, entrega, data e hora. Marcar uma como lida e marcar todas.</li>
 <li>Alertas diários de prazo (08:00, horário de Brasília): processo que vence em até 1 dia ou já venceu, um alerta por processo.</li>
 <li>Chat de ajuda com os administradores: G e U conversam; A vê a lista de conversas, responde e acompanha as não lidas. Resposta automática "Entendo sua necessidade, por favor abra um chamado para continuarmos" no máximo a cada 5 minutos. Janela arrastável para qualquer posição, com a posição lembrada.</li>
-<li>O sistema não envia e-mail: todos os avisos ficam dentro do sistema.</li>
+<li>Os avisos ficam dentro do sistema; o envio de e-mail ao cliente (Fase 6) só funciona depois que o administrador configura o servidor em Configurações → E-mail.</li>
 </ul>
 
 <h2>11.8 Auditoria e segurança</h2>
@@ -1032,9 +1060,17 @@
 <li>Abrir Processos → Matriz Operacional; escolher a visão, filtrar e clicar numa célula para editar checkpoints, aplicabilidade e notas (A, G; usuário apenas onde é o responsável).</li>
 <li>Importar a planilha legada: primeiro simular, conferir o resumo e os avisos, depois confirmar (A, G). Exportar o recorte em .xlsx.</li>
 </ul>
+<h2>11.10c Configurações, mensagens e portal</h2>
+<ul>
+<li>Configurar e testar o e-mail e o WhatsApp: engrenagem → E-mail ou WhatsApp (A). Chaves de API e feriados também ficam ali.</li>
+<li>Enviar e-mail ou WhatsApp a um contato: ficha da empresa → Mensagens (A, G, U).</li>
+<li>Dar acesso ao portal: ficha da empresa → Portal e protocolos → enviar link de acesso (A, G). O link vale 1 hora e abre uma vez.</li>
+<li>Enviar documento com protocolo: escolher um documento do GED e acompanhar visto e confirmação (A, G).</li>
+<li>Atender chamados: menu Chamados (A, G, U).</li>
+</ul>
 <h2>11.11 O que o sistema ainda não faz</h2>
 <ul>
-<li>Não envia e-mail, SMS nem WhatsApp (previsto na Fase 6); não captura dados dos portais do governo (só recebe o que robôs externos enviam); não concilia extratos OFX nem tem BI (Fase 7); não tem aplicativo de celular nativo (a tela se adapta ao celular).</li>
+<li>Não envia SMS; não captura dados dos portais do governo (só recebe o que robôs externos enviam); não concilia extratos OFX nem tem BI (Fase 7); não tem aplicativo de celular nativo (a tela se adapta ao celular).</li>
 <li>O editor de fluxos usa uma matriz de transições e botões de subir e descer (não é um quadro de arrastar nós).</li>
 <li>Não há recuperação de senha por e-mail: a senha é zerada pelo administrador (ou pelo próprio fluxo de primeiro acesso).</li>
 <li>Não exporta relatórios em planilha, só em PDF (planilha na Fase 7); não há comentários com menção de pessoas nem anexos no chat.</li>

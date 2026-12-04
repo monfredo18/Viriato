@@ -214,6 +214,12 @@ public class ComunicacaoService {
         return m.getStatus();
     }
 
+    /** E-mails dos contatos da empresa que recebem guias (sem repetir). */
+    public List<String> contatosComEmail(Long tid, Long clienteId) {
+        return contatos.findByClienteIdAndTenantIdOrderByNome(clienteId, tid).stream().filter(c -> c.isRecebeGuias() && c.getEmail() != null && !c.getEmail().isBlank())
+                .map(c -> c.getEmail().trim()).distinct().toList();
+    }
+
     // ------------------------------------------------------------ auxiliares
     private String senhaEmail(ConfigEmail c) { return c.getSenhaCifrada() == null ? null : cifra.abrir(c.getSenhaCifrada()); }
     private String tokenWhats(ConfigWhatsapp c) { return c.getTokenCifrado() == null ? null : cifra.abrir(c.getTokenCifrado()); }

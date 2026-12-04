@@ -10,8 +10,8 @@ import { useAuth } from '../auth'
 import { fmtData } from '../formato'
 import { Ged, NotasXml } from './EmpresaGed'
 
-type Aba = 'dados' | 'socios' | 'contatos' | 'certificados' | 'procuracoes' | 'obrigacoes' | 'certidoes' | 'ged' | 'xml' | 'mensagens' | 'checklist'
-const ABAS: [Aba, string][] = [['dados', 'Dados fiscais'], ['socios', 'Sócios'], ['contatos', 'Contatos'], ['certificados', 'Certificados'], ['procuracoes', 'Procurações'], ['obrigacoes', 'Obrigações'], ['certidoes', 'Certidões'], ['ged', 'Documentos (GED)'], ['xml', 'Notas fiscais'], ['mensagens', 'Mensagens'], ['checklist', 'Checklist']]
+type Aba = 'dados' | 'socios' | 'contatos' | 'certificados' | 'procuracoes' | 'obrigacoes' | 'certidoes' | 'ged' | 'xml' | 'mensagens' | 'portal' | 'checklist'
+const ABAS: [Aba, string][] = [['dados', 'Dados fiscais'], ['socios', 'Sócios'], ['contatos', 'Contatos'], ['certificados', 'Certificados'], ['procuracoes', 'Procurações'], ['obrigacoes', 'Obrigações'], ['certidoes', 'Certidões'], ['ged', 'Documentos (GED)'], ['xml', 'Notas fiscais'], ['mensagens', 'Mensagens'], ['portal', 'Portal e protocolos'], ['checklist', 'Checklist']]
 const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO']
 
 /** Do nome completo do certificado (CN=..., O=...) fica só o CN. */
@@ -58,6 +58,7 @@ export default function EmpresaFicha() {
           {aba === 'ged' && <Ged clienteId={ficha.id} />}
           {aba === 'xml' && <NotasXml clienteId={ficha.id} />}
           {aba === 'mensagens' && <Mensagens ficha={ficha} />}
+          {aba === 'portal' && <PortalEProtocolos ficha={ficha} />}
           {aba === 'checklist' && <Checklist ficha={ficha} base={base} agir={agir} />}
         </>
       )}
@@ -433,6 +434,96 @@ function Mensagens({ ficha }: { ficha: Ficha }) {
               </tr>
             ))}
             {lista.length === 0 && <tr><td colSpan={5} className="vazio">Nenhuma mensagem enviada a esta empresa ainda.</td></tr>}
+          </tbody>
+        </table></div>
+      </section>
+    </div>
+  )
+}
+
+interface ConviteResp { email: string; link: string; envio: 'ENVIADA' | 'FALHA'; expiraEm: string }
+interface ProtocoloLinha { id: number; codigo: string; titulo: string; documento: string; enviadoEm: string; visualizadoEm: string | null; confirmadoEm: string | null; confirmadoPorEmail: string | null; confirmadoIp: string | null; situacao: 'ENVIADO' | 'VISUALIZADO' | 'CONFIRMADO' }
+interface DocGed { id: number; nome: string; categoria: string | null }
+
+/** Acesso do cliente ao portal (link mágico) e protocolos de entrega de documentos. */
+function PortalEProtocolos({ ficha }: { ficha: Ficha }) {
+  const { podeGerenciar } = useAuth()
+  const [contatoId, setContatoId] = useState('')
+  const [email, setEmail] = useState('')
+  const [convite, setConvite] = useState<ConviteResp | null>(null)
+  const [docs, setDocs] = useState<DocGed[]>([])
+  const [docId, setDocId] = useState('')
+  const [titulo, setTitulo] = useState('')
+  const [mensagem, setMensagem] = useState('')
+  const [avisar, setAvisar] = useState(true)
+  const [lista, setLista] = useState<ProtocoloLinha[]>([])
+  const [erro, setErro] = useState('')
+  const [ok, setOk] = useState('')
+  const carregar = useCallback(() => {
+    api.get<ProtocoloLinha[]>(`/protocolos?clienteId=${ficha.id}`).then(setLista).catch((e) => setErro(e.message))
+    if (podeGerenciar) api.get<DocGed[]>(`/clientes/${ficha.id}/ged/documentos`).then(setDocs).catch(() => {})
+  }, [ficha.id, podeGerenciar])
+  useEffect(carregar, [carregar])
+  const convidar = async (e: FormEvent) => {
+    e.preventDefault(); setErro(''); setOk(''); setConvite(null)
+    try { setConvite(await api.post<ConviteResp>(`/clientes/${ficha.id}/portal/convites`, { contatoId: contatoId ? Number(contatoId) : null, email: contatoId ? null : email })) } catch (err) { setErro((err as Error).message) }
+  }
+  const protocolar = async (e: FormEvent) => {
+    e.preventDefault(); setErro(''); setOk('')
+    try { await api.post('/protocolos', { clienteId: ficha.id, documentoId: Number(docId), titulo, mensagem, avisarPorEmail: avisar }); setOk('Documento disponibilizado no portal.'); setTitulo(''); setMensagem(''); setDocId(''); carregar() } catch (err) { setErro((err as Error).message) }
+  }
+  const copiar = () => { if (convite) navigator.clipboard?.writeText(convite.link).then(() => setOk('Link copiado.')).catch(() => {}) }
+  const comEmail = ficha.contatos.filter((c) => c.email)
+  return (
+    <div className="grade">
+      {podeGerenciar && (
+        <form className="cartao" onSubmit={convidar}>
+          <h3>Acesso ao portal</h3>
+          <p className="sub">O cliente entra por um link enviado ao e-mail dele: vale por 1 hora e abre uma única vez. Não há senha para guardar.</p>
+          <label>Contato
+            <select value={contatoId} onChange={(e) => setContatoId(e.target.value)}><option value="">Outro e-mail…</option>{comEmail.map((c) => <option key={c.id} value={c.id}>{c.nome} — {c.email}</option>)}</select>
+          </label>
+          {!contatoId && <label>E-mail<input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>}
+          <div className="linha-acoes"><button className="primario">Enviar link de acesso</button></div>
+          {convite && (
+            <div className="aviso-resultado">
+              <p>{convite.envio === 'ENVIADA' ? `Link enviado para ${convite.email}.` : 'Não foi possível enviar o e-mail (confira Configurações → E-mail). Copie o link e envie por outro meio:'}</p>
+              <p className="codigo-agente" style={{ fontSize: '.85rem', wordBreak: 'break-all' }}>{convite.link}</p>
+              <button type="button" className="link" onClick={copiar}>Copiar link</button>
+            </div>
+          )}
+        </form>
+      )}
+      {podeGerenciar && (
+        <form className="cartao" onSubmit={protocolar}>
+          <h3>Enviar documento com protocolo</h3>
+          <p className="sub">Escolha um documento do GED desta empresa. Fica registrado quando o cliente viu e confirmou o recebimento.</p>
+          <label>Documento
+            <select required value={docId} onChange={(e) => { setDocId(e.target.value); const d = docs.find((x) => String(x.id) === e.target.value); if (d && !titulo) setTitulo(d.nome) }}>
+              <option value="" disabled>Selecione…</option>{docs.map((d) => <option key={d.id} value={d.id}>{d.nome}{d.categoria ? ` (${d.categoria})` : ''}</option>)}
+            </select>
+          </label>
+          <label>Título<input maxLength={200} value={titulo} onChange={(e) => setTitulo(e.target.value)} /></label>
+          <label>Recado (opcional)<textarea rows={3} maxLength={2000} value={mensagem} onChange={(e) => setMensagem(e.target.value)} /></label>
+          <label className="check"><input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} /> Avisar por e-mail os contatos que recebem guias</label>
+          <div className="linha-acoes"><button className="primario">Enviar</button></div>
+        </form>
+      )}
+      <section className="cartao">
+        <h3>Protocolos de entrega</h3>
+        {erro && <p className="erro">{erro}</p>}
+        {ok && <p className="sucesso" role="status">{ok}</p>}
+        <div className="tabela-wrap"><table>
+          <thead><tr><th>Protocolo</th><th>Documento</th><th>Enviado</th><th>Visto</th><th>Confirmação</th></tr></thead>
+          <tbody>
+            {lista.map((p) => (
+              <tr key={p.id}>
+                <td><code>{p.codigo}</code></td><td>{p.titulo}</td><td>{new Date(p.enviadoEm).toLocaleString('pt-BR')}</td>
+                <td>{p.visualizadoEm ? new Date(p.visualizadoEm).toLocaleString('pt-BR') : '—'}</td>
+                <td>{p.confirmadoEm ? <span className="selo concluido" title={`IP ${p.confirmadoIp ?? '—'}`}>{new Date(p.confirmadoEm).toLocaleString('pt-BR')} · {p.confirmadoPorEmail}</span> : <span className="selo">Aguardando</span>}</td>
+              </tr>
+            ))}
+            {lista.length === 0 && <tr><td colSpan={5} className="vazio">Nenhum documento enviado com protocolo.</td></tr>}
           </tbody>
         </table></div>
       </section>

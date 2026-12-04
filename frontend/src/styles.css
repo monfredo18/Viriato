@@ -1254,3 +1254,14 @@ tr.mx-inativa th { color: var(--suave); }
 .resultado-teste { margin-top: .6rem; padding: .55rem .8rem; border-radius: 8px; font-size: .9rem; }
 .resultado-teste.ok { background: var(--verde-fundo, #e8f5ec); color: var(--verde, #1c7a3b); }
 .resultado-teste.falha { background: var(--vermelho-fundo, #fdecec); color: var(--vermelho, #b3261e); }
+
+/* Portal do cliente */
+.portal-fundo { min-height: 100vh; background: var(--bg); display: flex; justify-content: center; align-items: flex-start; padding: 2rem 1rem; }
+.portal-cartao { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 2rem; max-width: 460px; width: 100%; margin-top: 12vh; }
+.portal-pagina { width: 100%; max-width: 1000px; }
+.portal-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 1rem; }
+.portal-topo h2 { margin: 0; }
+.conversa { margin-top: 1rem; border-top: 1px solid var(--borda); padding-top: 1rem; }
+.balao { background: var(--bg); border: 1px solid var(--borda); border-radius: 10px; padding: .55rem .8rem; margin: .5rem 0; max-width: 85%; }
+.balao.meu { margin-left: auto; background: var(--azul-fundo); }
+.balao p { margin: .2rem 0 0; white-space: pre-wrap; }

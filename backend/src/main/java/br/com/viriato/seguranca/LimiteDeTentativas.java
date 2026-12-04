@@ -42,7 +42,7 @@ public class LimiteDeTentativas extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest req) {
-        return !(req.getRequestURI().startsWith("/api/auth/") && SessaoCookie.metodoAltera(req.getMethod()));
+        return !((req.getRequestURI().startsWith("/api/auth/") || req.getRequestURI().equals("/api/portal/entrar")) && SessaoCookie.metodoAltera(req.getMethod()));
     }
 
     @Override

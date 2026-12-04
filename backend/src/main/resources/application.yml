@@ -55,6 +55,9 @@ viriato:
       janela-segundos: ${VIRIATO_LIMITE_IP_JANELA:60}
     # true: administradores precisam ativar a verificação em duas etapas para usar o sistema.
     exigir-2fa-admin: ${SEGURANCA_EXIGIR_2FA_ADMIN:false}
+  # Endereço público do sistema, usado no link mágico do portal do cliente.
+  portal:
+    url: ${VIRIATO_PORTAL_URL:http://localhost:5173}
   cors:
     origens: ${CORS_ORIGENS:http://localhost:5173,http://localhost:3000}
   # Onde ficam os documentos: "s3" (padrão) ou "local" (disco, só para desenvolvimento).
