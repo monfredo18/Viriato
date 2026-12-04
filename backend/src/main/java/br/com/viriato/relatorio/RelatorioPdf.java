@@ -158,7 +158,7 @@ public final class RelatorioPdf {
         t.setWidthPercentage(100);
         t.setHeaderRows(1);                 // o cabeçalho se repete em cada página
         t.setSplitLate(false);
-        for (String h : new String[]{"Número", "Empresa", "Setor", "Entrega", "Responsável", "Aberto em", "Encerrado em", "Situação"}) {
+        for (String h : new String[]{"Número", "Empresa", "Setor", "Obrigação", "Responsável", "Aberto em", "Encerrado em", "Situação"}) {
             PdfPCell c = new PdfPCell(new Phrase(h.toUpperCase(), f(7.5f, Font.BOLD, Color.WHITE)));
             c.setBackgroundColor(MARINHO);
             c.setBorder(Rectangle.NO_BORDER);

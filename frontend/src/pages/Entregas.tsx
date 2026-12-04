@@ -14,8 +14,8 @@ import { fmtData, hojeIso } from '../formato'
 const INTERMEDIARIAS = () => ['Análise']
 
 /**
- * Entregas e seus fluxos em um lugar só, separados por setor: cada setor tem as suas entregas e não vê as dos outros.
- * O administrador navega por sub-abas, uma por setor; gestor e usuário veem só o próprio setor. Cada entrega traz as
+ * Obrigações e seus fluxos em um lugar só, separados por setor: cada setor tem as suas obrigações e não vê as dos outros.
+ * O administrador navega por sub-abas, uma por setor; gestor e usuário veem só o próprio setor. Cada obrigação traz as
  * etapas do próprio fluxo; só a etapa de conclusão tem prazo (em dias, para concluir o processo).
  */
 export default function Entregas() {
@@ -56,7 +56,7 @@ export default function Entregas() {
   const podeMexer = () => ehAdmin || podeGerenciar
   const compartilhado = (e: Entrega) => entregas.filter((o) => o.id !== e.id && o.fluxoId === e.fluxoId)
 
-  // Sem processo em andamento: confirmação simples. Com processos: pede a entrega que vai substituí-la.
+  // Sem processo em andamento: confirmação simples. Com processos: pede a obrigação que vai substituí-la.
   const apagar = async (e: Entrega) => {
     setErro('')
     try {
@@ -107,9 +107,9 @@ export default function Entregas() {
 
   return (
     <>
-      <h2>Entregas</h2>
+      <h2>Obrigações</h2>
       <p className="sub">
-        Cada setor tem as suas entregas e não vê as dos outros. Cada entrega tem o seu fluxo: as etapas pelas quais o processo passa, com requisitos, aprovação e automações.
+        Cada setor tem as suas obrigações e não vê as dos outros. Cada obrigação tem o seu fluxo: as etapas pelas quais o processo passa, com requisitos, aprovação e automações.
         Só a etapa de conclusão tem prazo (para concluir o processo).
         {!podeGerenciar ? ' Somente consulta. Quem pode alterar: administrador e gestor.' : ''}
       </p>
@@ -133,7 +133,7 @@ export default function Entregas() {
             const fluxo = fluxos.find((x) => x.id === e.fluxoId)
             const mexer = podeMexer()
             const outras = compartilhado(e)
-            // fluxo compartilhado por mais de uma entrega (dados antigos): só o administrador configura
+            // fluxo compartilhado por mais de uma obrigação (dados antigos): só o administrador configura
             const configurar = mexer && (ehAdmin || outras.length === 0)
             const regrasDoFluxo = fluxo ? regras[fluxo.id] ?? [] : []
             return (
@@ -197,16 +197,16 @@ export default function Entregas() {
                       )
                     )}
                   </>
-                ) : <p className="vazio">Esta entrega ainda não tem um fluxo visível para você.</p>}
+                ) : <p className="vazio">Esta obrigação ainda não tem um fluxo visível para você.</p>}
               </article>
             )
           })}
-          {doSetor.length === 0 && <section className="cartao"><p className="vazio">Nenhuma entrega neste setor ainda.</p></section>}
+          {doSetor.length === 0 && <section className="cartao"><p className="vazio">Nenhuma obrigação neste setor ainda.</p></section>}
         </section>
 
         {podeGerenciar && (ehAdmin ? setorAtual !== null : true) && (
           <form className="cartao" onSubmit={criar}>
-            <h3>Nova entrega{nomeSetor ? ` — ${nomeSetor}` : ''}</h3>
+            <h3>Nova obrigação{nomeSetor ? ` — ${nomeSetor}` : ''}</h3>
             <p className="dica-campo">Ela fica neste setor e só ele a vê e usa.</p>
             <label>Nome<input required maxLength={150} value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></label>
             <p className="dica-campo">Etapas do fluxo, em ordem. “Abertura” e “Concluído” são fixas; crie as do meio:</p>
@@ -222,7 +222,7 @@ export default function Entregas() {
             </label>
             <small className="dica-campo">Vale para os processos novos que não escolherem outra data.</small>
             {erroForm && <p className="erro">{erroForm}</p>}
-            <button className="primario">Criar entrega</button>
+            <button className="primario">Criar obrigação</button>
           </form>
         )}
       </div>
@@ -245,7 +245,7 @@ export default function Entregas() {
   )
 }
 
-/** Apagar entrega com processos em andamento: escolhe a entrega que os recebe (cada processo vai para a etapa de mesmo nome, ou a inicial). */
+/** Apagar obrigação com processos em andamento: escolhe a obrigação que os recebe (cada processo vai para a etapa de mesmo nome, ou a inicial). */
 function SubstituirEntrega({ alvo, qtd, candidatas, fechar, apagado }: { alvo: Entrega; qtd: number; candidatas: Entrega[]; fechar: () => void; apagado: () => void }) {
   const [substituta, setSubstituta] = useState('')
   const [erro, setErro] = useState('')
@@ -268,15 +268,15 @@ function SubstituirEntrega({ alvo, qtd, candidatas, fechar, apagado }: { alvo: E
     <div className="fundo" onClick={fechar}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={enviar}>
         <h3>Apagar "{alvo.nome}"</h3>
-        <p>Há <b>{qtd}</b> processo(s) em andamento nesta entrega. Escolha a entrega que vai <b>substituí-la</b>: eles passam para ela, mantendo número, responsável e histórico.</p>
+        <p>Há <b>{qtd}</b> processo(s) em andamento nesta obrigação. Escolha a obrigação que vai <b>substituí-la</b>: eles passam para ela, mantendo número, responsável e histórico.</p>
         <p className="dica-campo">Cada processo vai para a etapa de mesmo nome no fluxo da substituta (ou para a etapa inicial, se não houver), com o prazo daquela etapa. Pedidos de aprovação pendentes são cancelados. A substituta precisa ser do mesmo setor.</p>
-        <label>Entrega substituta
+        <label>Obrigação substituta
           <select required value={substituta} onChange={(e) => setSubstituta(e.target.value)}>
             <option value="" disabled>Selecione…</option>
             {candidatas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
           </select>
         </label>
-        {candidatas.length === 0 && <small className="aviso-campo">Não há outra entrega ativa neste setor. Crie ou reative uma antes de apagar esta.</small>}
+        {candidatas.length === 0 && <small className="aviso-campo">Não há outra obrigação ativa neste setor. Crie ou reative uma antes de apagar esta.</small>}
         {erro && <p className="erro">{erro}</p>}
         <div className="acoes">
           <button type="button" onClick={fechar}>Desistir de apagar</button>

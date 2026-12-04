@@ -48,7 +48,7 @@ export function Dependencias({ d, recarregar }: { d: Detalhe; recarregar: () => 
   )
 }
 
-/** Campos extras da entrega, tipados, para preencher no processo. */
+/** Campos extras da obrigação, tipados, para preencher no processo. */
 export function CamposExtras({ d, podeMexer, recarregar }: { d: Detalhe; podeMexer: boolean; recarregar: () => unknown }) {
   const p = d.processo
   const campos = d.campos
@@ -70,7 +70,7 @@ export function CamposExtras({ d, podeMexer, recarregar }: { d: Detalhe; podeMex
 
   return (
     <form className="cartao" onSubmit={salvar}>
-      <h3>Campos da entrega</h3>
+      <h3>Campos da obrigação</h3>
       <div className="ficha-form">
         {campos.map((c) => (
           <label key={c.chave}>{c.rotulo}{c.obrigatorio && <span className="so-gestor"> · obrigatório para concluir</span>}

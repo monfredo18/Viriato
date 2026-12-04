@@ -1,4 +1,4 @@
-/** Botão "X" para apagar: pede confirmação e só então executa (ou, com semConfirmar, entrega a decisão a quem chama). */
+/** Botão "X" para apagar: pede confirmação e só então executa (ou, com semConfirmar, obrigação a decisão a quem chama). */
 export default function BotaoApagar({ nome, aviso = '', apagar, semConfirmar = false }: { nome: string; aviso?: string; apagar: () => void; semConfirmar?: boolean }) {
   const rotulo = `Apagar "${nome}"`
   return (

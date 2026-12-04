@@ -85,7 +85,7 @@ function Modelos() {
         <h3>Modelos cadastrados</h3>
         {erro && <p className="erro">{erro}</p>}
         <div className="tabela-wrap"><table>
-          <thead><tr><th>Obrigação</th><th>Entrega</th><th>Periodicidade</th><th>Vencimento</th><th>Esfera</th><th>Empresas</th><th>Situação</th><th></th></tr></thead>
+          <thead><tr><th>Obrigação</th><th>Fluxo do processo</th><th>Periodicidade</th><th>Vencimento</th><th>Esfera</th><th>Empresas</th><th>Situação</th><th></th></tr></thead>
           <tbody>
             {lista.map((m) => (
               <tr key={m.id}>
@@ -117,7 +117,7 @@ function Modelos() {
         <small>Os prazos do catálogo são pontos de partida: confira com a legislação e com o estado antes de usar.</small>
         <div className="ficha-form">
           <label>Nome<input required maxLength={120} value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></label>
-          <label>Entrega (define o fluxo e o setor)
+          <label>Fluxo do processo (define o fluxo e o setor)
             <select required value={f.entregaId} disabled={!!f.id} onChange={(e) => setF({ ...f, entregaId: e.target.value })}>
               <option value="">—</option>
               {entregas.filter((e) => e.ativo).map((e) => <option key={e.id} value={e.id}>{e.nome}{ehAdmin && e.setorDonoNome ? ` (${e.setorDonoNome})` : ''}</option>)}

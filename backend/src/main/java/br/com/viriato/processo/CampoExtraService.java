@@ -41,7 +41,7 @@ public class CampoExtraService {
 
     @Transactional(readOnly = true)
     public List<CampoDto> daEntrega(UsuarioLogado quem, Long entregaId) {
-        if (cadastros.listarEntregas(quem).stream().noneMatch(e -> e.id().equals(entregaId))) throw new NaoEncontradoException("Entrega");
+        if (cadastros.listarEntregas(quem).stream().noneMatch(e -> e.id().equals(entregaId))) throw new NaoEncontradoException("Obrigação");
         return esquema(entregaId, quem.tenantId()).stream().map(this::dto).toList();
     }
 
@@ -49,7 +49,7 @@ public class CampoExtraService {
     @Transactional
     public List<CampoDto> definir(UsuarioLogado quem, Long entregaId, List<CampoReq> campos) {
         cadastros.entregaQueEleMexe(quem, entregaId);
-        if (campos.size() > 30) throw new NegocioException("No máximo 30 campos por entrega");
+        if (campos.size() > 30) throw new NegocioException("No máximo 30 campos por obrigação");
         Set<String> chaves = new LinkedHashSet<>();
         List<EntregaCampo> novos = new ArrayList<>();
         int ordem = 0;
@@ -95,7 +95,7 @@ public class CampoExtraService {
         Map<String, Object> out = new LinkedHashMap<>();
         for (var e : valores.entrySet()) {
             EntregaCampo c = porChave.get(e.getKey());
-            if (c == null) throw new NegocioException("Campo desconhecido para esta entrega: " + e.getKey());
+            if (c == null) throw new NegocioException("Campo desconhecido para esta obrigação: " + e.getKey());
             out.put(c.getChave(), converter(c, e.getValue()));
         }
         return out;

@@ -7,7 +7,7 @@ import { CamposExtras, Dependencias } from './ProcessoExtras'
 
 const ROTULO: Record<string, string> = {
   CRIADO: 'Criado', MOVIDO: 'Movimentado', COMENTARIO: 'Comentário', ATRIBUIDO: 'Atribuído', CANCELADO: 'Cancelado', REQUISITO: 'Requisito', RECIBO: 'Recibo (RPA)',
-  ENTREGA_SUBSTITUIDA: 'Entrega substituída', APROVACAO_SOLICITADA: 'Aprovação solicitada', APROVACAO_RECUSADA: 'Aprovação recusada', APROVACAO_CANCELADA: 'Pedido retirado',
+  ENTREGA_SUBSTITUIDA: 'Obrigação substituída', APROVACAO_SOLICITADA: 'Aprovação solicitada', APROVACAO_RECUSADA: 'Aprovação recusada', APROVACAO_CANCELADA: 'Pedido retirado',
 }
 const fmtTam = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`)
 
@@ -81,7 +81,7 @@ export default function ProcessoDetalhe() {
           <h3>Dados</h3>
           <dl>
             <dt>Empresa</dt><dd>{p.clienteNome ?? '—'}</dd>
-            <dt>Entrega</dt><dd>{p.entregaNome ?? '—'}</dd>
+            <dt>Obrigação</dt><dd>{p.entregaNome ?? '—'}</dd>
             <dt>Setor</dt><dd>{p.setorNome ?? '—'}</dd>
             <dt>Fluxo</dt><dd>{p.fluxoNome ?? '—'}</dd>
             <dt>Etapa atual</dt><dd>{p.etapaAtual ?? '—'}</dd>

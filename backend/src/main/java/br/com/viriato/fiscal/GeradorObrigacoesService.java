@@ -103,7 +103,7 @@ public class GeradorObrigacoesService {
                 if (m == null || !v.isAtivo() || v.getStatusAplicabilidade() != br.com.viriato.matriz.EnumsMatriz.StatusAplicabilidade.ATIVA) continue;
                 if (processos.existsByTenantIdAndClienteIdAndObrigacaoModeloIdAndCompetenciaAnoAndCompetenciaMes(tenantId, c.getId(), m.getId(), ano, mes)) { existiam++; continue; }
                 Entrega e = es.get(m.getEntregaId());
-                if (e == null) { ignorados.add(c.getNome() + " — " + m.getNome() + ": entrega removida"); continue; }
+                if (e == null) { ignorados.add(c.getNome() + " — " + m.getNome() + ": obrigação removida"); continue; }
                 try {
                     processoService.criarAutomatico(tenantId, c, e, responsavel(v, m, e, tenantId), MatrizService.vencimento(cal, m, ano, mes), ano, mes, m.getId(), m.getNome());
                     gerados++;
@@ -123,7 +123,7 @@ public class GeradorObrigacoesService {
     public Long garantirProcesso(Long tenantId, Cliente c, ClienteObrigacao v, ObrigacaoModelo m, int ano, int mes) {
         var existente = processos.findFirstByTenantIdAndClienteIdAndObrigacaoModeloIdAndCompetenciaAnoAndCompetenciaMes(tenantId, c.getId(), m.getId(), ano, mes);
         if (existente.isPresent()) return existente.get().getId();
-        Entrega e = entregas.findByIdAndTenantId(m.getEntregaId(), tenantId).orElseThrow(() -> new NegocioException("A entrega da obrigação foi removida"));
+        Entrega e = entregas.findByIdAndTenantId(m.getEntregaId(), tenantId).orElseThrow(() -> new NegocioException("O processo desta obrigação fiscal foi removido"));
         CalendarioFiscal cal = calendarios.calendario(tenantId, c.getUf(), c.getCodigoMunicipioIbge());
         Long id = processoService.criarAutomatico(tenantId, c, e, responsavel(v, m, e, tenantId), MatrizService.vencimento(cal, m, ano, mes), ano, mes, m.getId(), m.getNome(),
                 "Aberto pela matriz operacional (competência %02d/%d)".formatted(mes, ano));

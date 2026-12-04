@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, type Fluxo } from '../api'
 
 /**
- * Editor do fluxo de uma entrega: ordem das etapas intermediárias e transições (quem pode ir para quem), inclusive as
+ * Editor do fluxo de uma obrigação: ordem das etapas intermediárias e transições (quem pode ir para quem), inclusive as
  * não lineares (ramificações e retornos). A etapa inicial é sempre a primeira e as de conclusão ficam por último.
  */
 export default function EditorFluxo({ fluxo, recarregar, fechar }: { fluxo: Fluxo; recarregar: () => Promise<unknown>; fechar: () => void }) {

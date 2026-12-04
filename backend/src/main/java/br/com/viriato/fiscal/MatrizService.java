@@ -114,13 +114,13 @@ public class MatrizService {
 
     @Transactional
     public ModeloDto criar(UsuarioLogado quem, ModeloReq r) {
-        if (r.entregaId() == null) throw new NegocioException("Escolha a entrega (ela define o fluxo e o setor)");
+        if (r.entregaId() == null) throw new NegocioException("Escolha a obrigação (ela define o fluxo e o setor)");
         Entrega e = cadastros.entregaQueEleMexe(quem, r.entregaId());
         ObrigacaoModelo m = new ObrigacaoModelo();
         m.setTenantId(quem.tenantId());
         m.setEntregaId(e.getId());
         aplicar(m, r, quem.tenantId());
-        if (modelos.existsByTenantIdAndEntregaIdAndNomeIgnoreCase(quem.tenantId(), e.getId(), m.getNome())) throw new NegocioException("Já existe uma obrigação com esse nome nesta entrega");
+        if (modelos.existsByTenantIdAndEntregaIdAndNomeIgnoreCase(quem.tenantId(), e.getId(), m.getNome())) throw new NegocioException("Já existe uma obrigação fiscal com esse nome neste fluxo");
         m = modelos.save(m);
         gravarDependencias(m, r.dependeDeModeloIds());
         vincularCompativeis(m);

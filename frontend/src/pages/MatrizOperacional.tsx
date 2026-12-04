@@ -109,7 +109,7 @@ export default function MatrizOperacional() {
       </div>
 
       {erro && <p className="erro" role="alert">{erro}</p>}
-      {visoes.length === 0 && !erro && <p className="vazio">Nenhuma obrigação do setor Contábil cadastrada. Cadastre as obrigações (DCTFWeb, ECD, ECF…) em Obrigações, usando entregas do setor Contábil.</p>}
+      {visoes.length === 0 && !erro && <p className="vazio">Nenhuma obrigação do setor Contábil cadastrada. Cadastre as obrigações (DCTFWeb, ECD, ECF…) em Obrigações, usando obrigações do setor Contábil.</p>}
 
       {m && (
         <>

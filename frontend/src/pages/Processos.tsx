@@ -97,7 +97,7 @@ export default function Processos() {
       </div>
 
       <div className="filtros">
-        <input placeholder="Buscar por empresa, entrega ou número…" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(0) }} />
+        <input placeholder="Buscar por empresa, obrigação ou número…" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(0) }} />
         <select value={status} onChange={(e) => { setStatus(e.target.value as Status | ''); setPagina(0) }}>
           <option value="">Todos</option>
           <option value="ABERTO">Abertos</option>
@@ -121,7 +121,7 @@ export default function Processos() {
       {erro && <p className="erro">{erro}</p>}
       <div className="tabela-wrap"><table>
         <thead>
-          <tr><th>Número</th><th>Empresa</th><th>Setor</th><th>Entrega</th><th>Prazo</th><th>Responsável</th><th>Situação</th></tr>
+          <tr><th>Número</th><th>Empresa</th><th>Setor</th><th>Obrigação</th><th>Prazo</th><th>Responsável</th><th>Situação</th></tr>
         </thead>
         <tbody>
           {dados?.content.map((p) => (
@@ -153,8 +153,8 @@ export default function Processos() {
 }
 
 /**
- * Campos do formulário por papel: administrador informa departamento, entrega e responsável; gestor informa
- * entrega e responsável (o departamento é o dele); usuário informa só empresa e entrega (departamento e
+ * Campos do formulário por papel: administrador informa departamento, obrigação e responsável; gestor informa
+ * obrigação e responsável (o departamento é o dele); usuário informa só empresa e obrigação (departamento e
  * responsável são os dele). O servidor aplica as mesmas regras, o formulário apenas não pede o que não vale.
  */
 /** Hoje em aaaa-mm-dd (fuso do navegador), para o mínimo do campo de data. */
@@ -187,7 +187,7 @@ export function NovoProcesso({ fechar, criado }: { fechar: () => void; criado: (
   const entrega = entregas.find((e) => String(e.id) === f.entregaId)
   // O responsável é do setor do processo (o administrador pode ser responsável em qualquer um).
   const candidatos = (usuarios ?? []).filter((u) => u.papel === 'ADMIN' || (setorDoProcesso !== null && u.setorId === setorDoProcesso))
-  // prazo padrão da entrega: dias da etapa de conclusão do fluxo dela
+  // prazo padrão da obrigação: dias da etapa de conclusão do fluxo dela
   const dias = fluxos.find((x) => x.id === entrega?.fluxoId)?.etapas.find((et) => et.finalEtapa)?.prazoDias ?? null
   const padrao = entrega?.prazoPadrao && entrega.prazoPadrao >= hojeIso() ? fmtData(entrega.prazoPadrao) : dias !== null ? `${dias} dia(s) a partir de hoje` : null
   const semSetor = !escolheSetor && usuarios !== null && meuSetorId === null
@@ -233,13 +233,13 @@ export function NovoProcesso({ fechar, criado }: { fechar: () => void; criado: (
         )}
         {semSetor && <small className="aviso-campo">Seu usuário não tem setor definido. Peça ao administrador para definir o seu setor.</small>}
 
-        <label>O que vai entregar
+        <label>Obrigação
           <select required value={f.entregaId} disabled={!setor} onChange={(e) => setF({ ...f, entregaId: e.target.value })}>
-            <option value="" disabled>{setor ? 'Selecione a entrega…' : escolheSetor ? 'Escolha o departamento primeiro' : 'Carregando…'}</option>
+            <option value="" disabled>{setor ? 'Selecione a obrigação…' : escolheSetor ? 'Escolha o departamento primeiro' : 'Carregando…'}</option>
             {entregasDoSetor.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
           </select>
         </label>
-        {setor && entregasDoSetor.length === 0 && <small className="aviso-campo">Este setor ainda não tem entregas. O gestor cria as entregas do setor em Entregas; o administrador também define em Cadastros → Setores.</small>}
+        {setor && entregasDoSetor.length === 0 && <small className="aviso-campo">Este setor ainda não tem obrigações. O gestor cria as obrigações do setor em Obrigações; o administrador também define em Cadastros → Setores.</small>}
         {entrega && <small className="dica-campo">Fluxo: {entrega.fluxoNome}</small>}
 
         {escolheResponsavel && (
@@ -254,7 +254,7 @@ export function NovoProcesso({ fechar, criado }: { fechar: () => void; criado: (
         <label>Prazo para concluir (opcional)
           <input type="date" min={hojeIso()} value={f.prazo} onChange={(e) => setF({ ...f, prazo: e.target.value })} />
         </label>
-        {entrega && padrao !== null && !f.prazo && <small className="dica-campo">Sem data, vale o prazo padrão da entrega: {padrao}.</small>}
+        {entrega && padrao !== null && !f.prazo && <small className="dica-campo">Sem data, vale o prazo padrão da obrigação: {padrao}.</small>}
 
         <label>Observações (opcional)
           <textarea rows={3} maxLength={10000} value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} />

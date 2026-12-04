@@ -276,7 +276,7 @@ class ApagarCadastrosTest {
                 .andExpect(status().isCreated())).get("id").asLong();
         long setor = c.setorGeralId();
         var porEntrega = corpo(apagar(c.admin(), "/api/fluxos/" + f2).andExpect(status().isUnprocessableEntity()));
-        assertThat(porEntrega.get("erro").asText()).contains("1 entrega").contains("Curta");
+        assertThat(porEntrega.get("erro").asText()).contains("1 obrigação").contains("Curta");
 
         // processo em andamento nesse fluxo: não apaga, mesmo depois de tirar a entrega dele
         long cliente = cliente(c.admin(), "Cliente");

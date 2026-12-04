@@ -142,7 +142,7 @@ export function TabelaCnd({ empresaId }: { empresaId?: number }) {
       {aberto && (
         <form className="cartao" onSubmit={salvar}>
           <h3>Registrar ou atualizar certidão</h3>
-          <p className="sub">Se a situação for Positiva ou Irregular, ou se a certidão estiver vencida, a gestão é avisada e, havendo a entrega "Regularização fiscal" (ou uma entrega do setor Fiscal), um processo é aberto.</p>
+          <p className="sub">Se a situação for Positiva ou Irregular, ou se a certidão estiver vencida, a gestão é avisada e, havendo a obrigação "Regularização fiscal" (ou uma obrigação do setor Fiscal), um processo é aberto.</p>
           <div className="ficha-form">
             {!empresaId && <label>Empresa<select required value={f.empresaId} onChange={(e) => setF({ ...f, empresaId: e.target.value })}><option value="">—</option>{empresas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>}
             <label>Esfera<select value={f.esfera} onChange={(e) => setF({ ...f, esfera: e.target.value as EsferaCnd })}>{ESFERAS.map((x) => <option key={x} value={x}>{ROTULO_ESFERA[x]}</option>)}</select></label>

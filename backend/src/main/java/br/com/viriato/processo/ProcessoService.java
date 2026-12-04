@@ -116,8 +116,8 @@ public class ProcessoService {
         if (responsavelId == null) throw new NegocioException("Informe o responsável");
         Entrega entrega = cadastros.entregaDoSetor(tid, setor, n.entregaId());
         Fluxo fluxo = fluxos.findByIdAndTenantId(entrega.getFluxoId(), tid)
-                .orElseThrow(() -> new NegocioException("A entrega não tem um fluxo válido"));
-        if (!fluxo.isAtivo()) throw new NegocioException("O fluxo desta entrega está inativo");
+                .orElseThrow(() -> new NegocioException("A obrigação não tem um fluxo válido"));
+        if (!fluxo.isAtivo()) throw new NegocioException("O fluxo desta obrigação está inativo");
         Etapa inicial = etapas.findFirstByFluxoIdAndTenantIdAndInicialTrue(fluxo.getId(), tid)
                 .orElseThrow(() -> new NegocioException("Fluxo sem etapa inicial"));
         exigirResponsavelDoSetor(responsavelId, setor.getId(), tid);
@@ -410,17 +410,17 @@ public class ProcessoService {
         Long tid = quem.tenantId();
         List<Processo> abertos = processos.findByTenantIdAndEntregaIdAndStatusOrderById(tid, origem.getId(), StatusProcesso.ABERTO);
         if (abertos.isEmpty()) return 0;
-        if (substitutaId == null) throw new NegocioException("Escolha a entrega que vai substituir \"" + origem.getNome() + "\" nos processos em andamento");
-        if (substitutaId.equals(origem.getId())) throw new NegocioException("A entrega substituta precisa ser outra");
+        if (substitutaId == null) throw new NegocioException("Escolha a obrigação que vai substituir \"" + origem.getNome() + "\" nos processos em andamento");
+        if (substitutaId.equals(origem.getId())) throw new NegocioException("A obrigação substituta precisa ser outra");
         for (Processo p : abertos) {
             Setor setor = p.getSetorId() == null ? null : setoresRepo.findByIdAndTenantId(p.getSetorId(), tid).orElse(null);
-            if (setor == null) throw new NegocioException("O processo " + p.getNumero() + " está sem setor; não dá para escolher a entrega que o substitui");
+            if (setor == null) throw new NegocioException("O processo " + p.getNumero() + " está sem setor; não dá para escolher a obrigação que o substitui");
             Entrega nova = cadastros.entregaDoSetor(tid, setor, substitutaId);
-            Fluxo fluxo = fluxos.findByIdAndTenantId(nova.getFluxoId(), tid).orElseThrow(() -> new NegocioException("A entrega substituta não tem um fluxo válido"));
-            if (!fluxo.isAtivo()) throw new NegocioException("O fluxo da entrega substituta está inativo");
+            Fluxo fluxo = fluxos.findByIdAndTenantId(nova.getFluxoId(), tid).orElseThrow(() -> new NegocioException("A obrigação substituta não tem um fluxo válido"));
+            if (!fluxo.isAtivo()) throw new NegocioException("O fluxo da obrigação substituta está inativo");
             List<Etapa> doFluxo = etapas.findByFluxoIdAndTenantIdOrderByOrdem(fluxo.getId(), tid);
             Etapa antiga = p.getEtapaAtualId() == null ? null : etapas.findByIdAndTenantId(p.getEtapaAtualId(), tid).orElse(null);
-            Etapa destino = doFluxo.stream().filter(Etapa::isInicial).findFirst().orElseThrow(() -> new NegocioException("O fluxo da entrega substituta não tem etapa inicial"));
+            Etapa destino = doFluxo.stream().filter(Etapa::isInicial).findFirst().orElseThrow(() -> new NegocioException("O fluxo da obrigação substituta não tem etapa inicial"));
             if (antiga != null) {
                 destino = doFluxo.stream().filter(e -> !e.isFinalEtapa() && e.getNome().equalsIgnoreCase(antiga.getNome())).findFirst().orElse(destino);
             }
@@ -437,7 +437,7 @@ public class ProcessoService {
             processos.save(p);
             aprovacoes.cancelarPendentes(p.getId(), Instant.now());
             registrar(p, quem.id(), "ENTREGA_SUBSTITUIDA", antiga == null ? null : antiga.getNome(), destino.getNome(),
-                    "Entrega \"" + origem.getNome() + "\" apagada; o processo passou para \"" + nova.getNome() + "\"");
+                    "Obrigação \"" + origem.getNome() + "\" apagada; o processo passou para \"" + nova.getNome() + "\"");
         }
         return abertos.size();
     }
@@ -517,7 +517,7 @@ public class ProcessoService {
         exigirAberto(p);
         exigirPodeMexer(quem, p);
         List<EntregaCampo> esquema = campos.esquema(p.getEntregaId(), p.getTenantId());
-        if (esquema.isEmpty()) throw new NegocioException("Esta entrega não tem campos extras definidos");
+        if (esquema.isEmpty()) throw new NegocioException("Esta obrigação não tem campos extras definidos");
         Map<String, Object> novos = campos.normalizar(esquema, valores);
         Map<String, Object> atuais = new LinkedHashMap<>(ler(p.getCamposExtras()));
         List<String> mudou = new ArrayList<>();
@@ -553,11 +553,11 @@ public class ProcessoService {
     /** Igual, dizendo no histórico quem gerou o processo (matriz tributária, certidão, caixa postal...). */
     @Transactional
     public Long criarAutomatico(Long tid, Cliente cliente, Entrega entrega, Long responsavelId, LocalDate prazo, int ano, int mes, Long modeloId, String nomeObrigacao, String origem) {
-        if (!entrega.isAtivo()) throw new NegocioException("A entrega \"" + entrega.getNome() + "\" está inativa");
-        if (entrega.getSetorDonoId() == null) throw new NegocioException("A entrega \"" + entrega.getNome() + "\" não pertence a um setor");
+        if (!entrega.isAtivo()) throw new NegocioException("A obrigação \"" + entrega.getNome() + "\" está inativa");
+        if (entrega.getSetorDonoId() == null) throw new NegocioException("A obrigação \"" + entrega.getNome() + "\" não pertence a um setor");
         Setor setor = cadastros.setorAtivo(tid, entrega.getSetorDonoId());
-        Fluxo fluxo = fluxos.findByIdAndTenantId(entrega.getFluxoId(), tid).orElseThrow(() -> new NegocioException("A entrega não tem um fluxo válido"));
-        if (!fluxo.isAtivo()) throw new NegocioException("O fluxo da entrega \"" + entrega.getNome() + "\" está inativo");
+        Fluxo fluxo = fluxos.findByIdAndTenantId(entrega.getFluxoId(), tid).orElseThrow(() -> new NegocioException("A obrigação não tem um fluxo válido"));
+        if (!fluxo.isAtivo()) throw new NegocioException("O fluxo da obrigação \"" + entrega.getNome() + "\" está inativo");
         Etapa inicial = etapas.findFirstByFluxoIdAndTenantIdAndInicialTrue(fluxo.getId(), tid).orElseThrow(() -> new NegocioException("Fluxo sem etapa inicial"));
         String competencia = "%02d/%d".formatted(mes, ano);
         String titulo = (nomeObrigacao == null ? entrega.getNome() : nomeObrigacao) + " — " + cliente.getNome() + " — " + competencia;

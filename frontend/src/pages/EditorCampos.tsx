@@ -3,7 +3,7 @@ import { api, ROTULO_TIPO_CAMPO, type CampoExtra, type Entrega, type TipoCampo }
 
 interface Linha { rotulo: string; tipo: TipoCampo; obrigatorio: boolean; opcoes: string }
 
-/** Campos extras da entrega (texto, número, data, valor em reais e seleção): aparecem para preencher no detalhe de cada processo. */
+/** Campos extras da obrigação (texto, número, data, valor em reais e seleção): aparecem para preencher no detalhe de cada processo. */
 export default function EditorCampos({ entrega, fechar }: { entrega: Entrega; fechar: () => void }) {
   const [linhas, setLinhas] = useState<Linha[]>([])
   const [erro, setErro] = useState('')
@@ -23,7 +23,7 @@ export default function EditorCampos({ entrega, fechar }: { entrega: Entrega; fe
     <div className="fundo" onClick={fechar}>
       <div className="modal modal-largo" onClick={(e) => e.stopPropagation()}>
         <h3>Campos extras de "{entrega.nome}"</h3>
-        <p className="sub">Informações específicas desta entrega, preenchidas em cada processo. Marque <b>obrigatório</b> para o campo ser exigido antes de concluir o processo.</p>
+        <p className="sub">Informações específicas desta obrigação, preenchidas em cada processo. Marque <b>obrigatório</b> para o campo ser exigido antes de concluir o processo.</p>
         {linhas.map((l, i) => (
           <div key={i} className="campo-linha">
             <input aria-label="Nome do campo" placeholder="Nome do campo" maxLength={80} value={l.rotulo} onChange={(e) => set(i, { rotulo: e.target.value })} />

@@ -137,7 +137,7 @@ public class FluxoService {
         if (!usando.isEmpty()) {
             String nomes = usando.stream().limit(3).map(Entrega::getNome).reduce((a, b) -> a + ", " + b).orElse("");
             throw new NegocioException("Não é possível apagar o fluxo \"" + f.getNome() + "\": " + usando.size()
-                    + " entrega(s) usam este fluxo (" + nomes + (usando.size() > 3 ? ", …" : "") + "). "
+                    + " obrigação(s) usam este fluxo (" + nomes + (usando.size() > 3 ? ", …" : "") + "). "
                     + "Troque o fluxo delas ou apague-as antes.");
         }
         long emAndamento = processos.countByTenantIdAndFluxoIdAndStatus(tenantId, id, StatusProcesso.ABERTO);

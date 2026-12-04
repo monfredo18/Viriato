@@ -134,7 +134,7 @@ public class CadastroService {
         String n = nome.trim();
         Long donoId = quem.papel() == Papel.ADMIN ? setorId : usuarios.setorDe(quem);
         if (donoId == null) {
-            throw new NegocioException(quem.papel() == Papel.ADMIN ? "Escolha o setor da entrega"
+            throw new NegocioException(quem.papel() == Papel.ADMIN ? "Escolha o setor da obrigação"
                     : "Seu usuário não tem setor definido. Peça ao administrador para definir o seu setor.");
         }
         Setor dono = setorAtivo(tid, donoId);
@@ -142,7 +142,7 @@ public class CadastroService {
         Fluxo f;
         if (fluxoId != null) {
             f = fluxoDaEmpresa(tid, fluxoId);
-            if (quem.papel() != Papel.ADMIN) throw new org.springframework.security.access.AccessDeniedException("O fluxo da sua entrega é criado junto com ela");
+            if (quem.papel() != Papel.ADMIN) throw new org.springframework.security.access.AccessDeniedException("O fluxo da sua obrigação é criado junto com ela");
         } else {   // a entrega ganha um fluxo só dela, com o nome dela
             var novo = etapas == null || etapas.isEmpty()
                     ? fluxoService.criarFluxoPadrao(tid, n)
@@ -246,7 +246,7 @@ public class CadastroService {
     private void apagarEntregaDe(Long tid, Entrega e) {
         Long id = e.getId();
         exigirSemProcessosEmAndamento(processos.countByTenantIdAndEntregaIdAndStatus(tid, id, StatusProcesso.ABERTO),
-                "a entrega \"" + e.getNome() + "\"");
+                "a obrigação \"" + e.getNome() + "\"");
         processos.desvincularEntrega(tid, id);
         e = entregas.findByIdAndTenantId(id, tid).orElseThrow();
         // tira a entrega da lista de cada setor que a fazia
@@ -302,13 +302,13 @@ public class CadastroService {
     @Transactional(readOnly = true)
     public Entrega entregaDoSetor(Long tid, Setor setor, Long entregaId) {
         Entrega e = entregas.findByIdAndTenantId(entregaId, tid).filter(Entrega::isAtivo)
-                .orElseThrow(() -> new NegocioException("Entrega inválida ou inativa"));
+                .orElseThrow(() -> new NegocioException("Obrigação inválida ou inativa"));
         Setor s = setores.findByIdAndTenantId(setor.getId(), tid).orElseThrow();
         if (!s.getId().equals(e.getSetorDonoId())) {
-            throw new NegocioException("Entrega inválida ou inativa");   // é de outro setor: nem confirma que existe
+            throw new NegocioException("Obrigação inválida ou inativa");   // é de outro setor: nem confirma que existe
         }
         if (s.getEntregas().stream().noneMatch(x -> x.getId().equals(e.getId()))) {
-            throw new NegocioException("O setor " + s.getNome() + " não faz a entrega \"" + e.getNome() + "\"");
+            throw new NegocioException("O setor " + s.getNome() + " não faz a obrigação \"" + e.getNome() + "\"");
         }
         return e;
     }
@@ -341,9 +341,9 @@ public class CadastroService {
 
     /** Administrador mexe em qualquer entrega; o gestor só nas do próprio setor (as de outros setores ele nem vê). */
     public Entrega entregaQueEleMexe(UsuarioLogado quem, Long id) {
-        Entrega e = entregas.findByIdAndTenantId(id, quem.tenantId()).orElseThrow(() -> new NaoEncontradoException("Entrega"));
+        Entrega e = entregas.findByIdAndTenantId(id, quem.tenantId()).orElseThrow(() -> new NaoEncontradoException("Obrigação"));
         if (quem.papel() == Papel.ADMIN) return e;
-        if (e.getSetorDonoId() == null || !e.getSetorDonoId().equals(usuarios.setorDe(quem))) throw new NaoEncontradoException("Entrega");
+        if (e.getSetorDonoId() == null || !e.getSetorDonoId().equals(usuarios.setorDe(quem))) throw new NaoEncontradoException("Obrigação");
         return e;
     }
 
@@ -351,7 +351,7 @@ public class CadastroService {
     private void exigirNomeLivre(Long tid, String nome, Long donoId, Long ignorarId) {
         boolean repetido = entregas.findByTenantIdOrderByNome(tid).stream()
                 .anyMatch(e -> !e.getId().equals(ignorarId) && e.getNome().equalsIgnoreCase(nome));
-        if (repetido) throw new NegocioException("Já existe uma entrega com esse nome. Os nomes de entrega são únicos na empresa; escolha outro.");
+        if (repetido) throw new NegocioException("Já existe uma obrigação com esse nome. Os nomes de obrigação são únicos na empresa; escolha outro.");
     }
 
     private Map<Long, String> nomesDosSetores(Long tid) {

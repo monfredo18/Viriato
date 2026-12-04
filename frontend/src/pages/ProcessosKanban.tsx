@@ -4,7 +4,7 @@ import { api, type Entrega, type Fluxo, type Pagina, type Processo } from '../ap
 import { fmtData } from '../formato'
 
 /**
- * Kanban de uma entrega: uma coluna por etapa do fluxo. Arrastar um cartão para outra coluna faz o mesmo que o botão
+ * Kanban de uma obrigação: uma coluna por etapa do fluxo. Arrastar um cartão para outra coluna faz o mesmo que o botão
  * de avançar no detalhe do processo: o servidor confere a transição, os requisitos, as aprovações e as dependências.
  */
 export default function ProcessosKanban() {
@@ -59,12 +59,12 @@ export default function ProcessosKanban() {
     carregar()
   }
 
-  if (!entregas.length && !erro) return <p className="vazio">Nenhuma entrega disponível.</p>
+  if (!entregas.length && !erro) return <p className="vazio">Nenhuma obrigação disponível.</p>
 
   return (
     <>
       <div className="filtros">
-        <select value={entregaId} onChange={(e) => setEntregaId(e.target.value)} aria-label="Entrega">
+        <select value={entregaId} onChange={(e) => setEntregaId(e.target.value)} aria-label="Obrigação">
           {entregas.map((e) => <option key={e.id} value={e.id}>{e.nome}{e.setorDonoNome ? ` (${e.setorDonoNome})` : ''}</option>)}
         </select>
         <label className="chk">Competência <input type="month" value={competencia} onChange={(e) => setCompetencia(e.target.value)} /></label>

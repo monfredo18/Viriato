@@ -109,7 +109,7 @@ export interface ItemSaude { tipo: 'CERTIFICADO' | 'PROCURACAO'; itemId: number;
 export interface Saude { resumo: { certificadosVencidos: number; certificadosAVencer: number; procuracoesVencidas: number; procuracoesAVencer: number; empresasSemCnpj: number; empresasSemRegime: number; empresasSemCertificado: number; onboardingEmAndamento: number; offboardingEmAndamento: number }; itens: ItemSaude[] }
 interface EntregaResumo { id: number; nome: string; ativo: boolean }
 export interface Setor { id: number; nome: string; ativo: boolean; entregas: EntregaResumo[] }
-/** {@code setorDonoId} vazio = entrega geral (do administrador); com valor = exclusiva desse setor. */
+/** {@code setorDonoId} vazio = obrigação geral (do administrador); com valor = exclusiva desse setor. */
 export interface Entrega { id: number; nome: string; fluxoId: number; fluxoNome: string; ativo: boolean; setorDonoId: number | null; setorDonoNome: string | null; prazoPadrao: string | null }
 export interface Sessao { token?: string | null; usuario: Usuario; empresa: string }
 export type TipoRequisito = 'DOCUMENTO' | 'CONFIRMACAO'

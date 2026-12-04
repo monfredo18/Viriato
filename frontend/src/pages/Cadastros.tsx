@@ -144,7 +144,7 @@ function Empresas({ pode }: { pode: boolean }) {
   )
 }
 
-// ---------------------------------------------------------------- Entregas
+// ---------------------------------------------------------------- Obrigações
 // ---------------------------------------------------------------- Setores
 function Setores({ pode }: { pode: boolean }) {
   const [lista, setLista] = useState<Setor[]>([])
@@ -166,11 +166,11 @@ function Setores({ pode }: { pode: boolean }) {
     <div className="grade">
       <section className="cartao">
         <h3>Setores</h3>
-        <p className="sub">Cada setor tem as suas entregas, criadas na tela <b>Entregas</b>; um setor não vê nem usa as do outro.</p>
+        <p className="sub">Cada setor tem as suas obrigações, criadas na tela <b>Obrigações</b>; um setor não vê nem usa as do outro.</p>
         <Aviso pode={pode} quem="administrador" />
         {erro && <p className="erro">{erro}</p>}
         <table>
-          <thead><tr><th>Setor</th><th>Entregas</th><th>Situação</th>{pode && <th></th>}</tr></thead>
+          <thead><tr><th>Setor</th><th>Obrigações</th><th>Situação</th>{pode && <th></th>}</tr></thead>
           <tbody>
             {lista.map((s) => (
               <tr key={s.id}>
@@ -184,7 +184,7 @@ function Setores({ pode }: { pode: boolean }) {
                   </div>
                 </td>
                 <td><Situacao ativo={s.ativo} pode={pode} alternar={() => agir(() => api.patch(`/setores/${s.id}`, { ativo: !s.ativo }))} /></td>
-                {pode && <td><BotaoApagar nome={s.nome} aviso="As entregas deste setor também são apagadas e os funcionários dele ficam sem setor. Processos já concluídos ou cancelados continuam existindo, sem o vínculo com o setor. Não apaga se houver processo em andamento." apagar={() => { setErro(''); agir(() => api.del(`/setores/${s.id}`)) }} /></td>}
+                {pode && <td><BotaoApagar nome={s.nome} aviso="As obrigações deste setor também são apagadas e os funcionários dele ficam sem setor. Processos já concluídos ou cancelados continuam existindo, sem o vínculo com o setor. Não apaga se houver processo em andamento." apagar={() => { setErro(''); agir(() => api.del(`/setores/${s.id}`)) }} /></td>}
               </tr>
             ))}
             {lista.length === 0 && <tr><td colSpan={pode ? 7 : 6} className="vazio">Nenhum setor cadastrado.</td></tr>}
