@@ -5,6 +5,7 @@ import { useAuth } from '../auth'
 import { fmtData, hojeIso } from '../formato'
 import ProcessosCalendario from './ProcessosCalendario'
 import ProcessosKanban from './ProcessosKanban'
+import MatrizOperacional from './MatrizOperacional'
 
 
 export function Selo({ p }: { p: Processo }) {
@@ -16,7 +17,8 @@ export default function Processos() {
   const [dados, setDados] = useState<Pagina<Processo> | null>(null)
   const [pagina, setPagina] = useState(0)
   const [params, setParams] = useSearchParams()
-  const vista = params.get('vista') === 'kanban' ? 'kanban' : params.get('vista') === 'calendario' ? 'calendario' : 'lista'
+  const v = params.get('vista')
+  const vista = v === 'kanban' || v === 'calendario' || v === 'matriz' ? v : 'lista'
   const trocarVista = (v: string) => { const q = new URLSearchParams(params); if (v === 'lista') q.delete('vista'); else q.set('vista', v); setParams(q) }
   const [busca, setBusca] = useState(params.get('busca') ?? '')
   const [status, setStatus] = useState<Status | ''>(params.get('busca') ? '' : 'ABERTO')
@@ -64,7 +66,7 @@ export default function Processos() {
 
   const seletor = (
     <div className="vistas" role="group" aria-label="Forma de exibição">
-      {([['lista', 'Lista'], ['kanban', 'Kanban'], ['calendario', 'Calendário']] as const).map(([k, r]) => (
+      {([['lista', 'Lista'], ['kanban', 'Kanban'], ['calendario', 'Calendário'], ['matriz', 'Matriz Operacional']] as const).map(([k, r]) => (
         <button key={k} type="button" className={vista === k ? 'ativa' : ''} aria-pressed={vista === k} onClick={() => trocarVista(k)}>{r}</button>
       ))}
     </div>
@@ -79,7 +81,7 @@ export default function Processos() {
           <span className="espaco" />
           <button className="primario" onClick={() => setNovo(true)}>+ Novo processo</button>
         </div>
-        {vista === 'kanban' ? <ProcessosKanban /> : <ProcessosCalendario />}
+        {vista === 'kanban' ? <ProcessosKanban /> : vista === 'matriz' ? <MatrizOperacional /> : <ProcessosCalendario />}
         {novo && <NovoProcesso fechar={() => setNovo(false)} criado={() => { setNovo(false); trocarVista('lista') }} />}
       </>
     )

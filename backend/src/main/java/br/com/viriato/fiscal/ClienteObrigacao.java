@@ -17,4 +17,6 @@ public class ClienteObrigacao {
     private boolean ativo = true;
     @Column(name = "responsavel_id") private Long responsavelId;
     private boolean personalizado;
+    /** ATIVA gera processos; qualquer outra situação (não obrigada, sem movimento, baixada...) não gera e aparece em cinza na matriz operacional. */
+    @Enumerated(EnumType.STRING) @Column(name = "status_aplicabilidade") private br.com.viriato.matriz.EnumsMatriz.StatusAplicabilidade statusAplicabilidade = br.com.viriato.matriz.EnumsMatriz.StatusAplicabilidade.ATIVA;
 }

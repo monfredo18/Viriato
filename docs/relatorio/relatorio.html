@@ -491,12 +491,23 @@
   </ul>
   <figure><img src="img/somente-consulta.png" alt="Processo de outra pessoa em modo consulta"><figcaption>Figura 13 — Um usuário comum diante do processo de outra pessoa: vê tudo, sem botões de ação.</figcaption></figure>
 
+  <h2>3.25 Matriz Operacional (setor Contábil)</h2>
+  <ul>
+    <li><strong>Acesso:</strong> exclusivo do setor Contábil e do administrador (demais: 403). Cada célula é um processo (empresa × obrigação × competência); se faltar, é aberto com prazo do calendário fiscal.</li>
+    <li><strong>Interface:</strong> aba ao lado de Lista, Kanban e Calendário; visões mensais, trimestrais e anuais com checkpoints; colunas fixas, filtros instantâneos, gaveta de edição rápida e triângulo com histórico no hover.</li>
+    <li><strong>Semáforo</strong> (servidor): cinza para não aplicável, inativa ou cancelada; vermelho para malha, pendência fiscal aberta, bloqueio por dependência (ex.: aguarda ECD) ou prazo vencido; verde para transmitida, concluída ou processada; amarelo para retificar, gerado, cobrança ao cliente, aguardando ou em andamento.</li>
+    <li><strong>Modelagem (V27):</strong> <code>grupos_economicos</code>, <code>historico_regime_tributario</code> (SN, LP, LR, IMUNE, ISENTA), <code>processo_checkpoint</code> (1:1 com o processo; origem manual, planilha ou RPA) e <code>processo_notas_celula</code> (observação, cobrança, pendência fiscal, histórico), além de grupo e código legado na empresa e status de aplicabilidade no vínculo. Toda edição é auditada. Usuário só edita onde é o responsável.</li>
+    <li><strong>Fase 5:</strong> o recibo lido pelo RPA preenche número do recibo e data de transmissão.</li>
+    <li><strong>Importação e exportação:</strong> <code>POST /api/importacao/planilha-declaracoes</code> (simulação, idempotente, não sobrescreve lançamentos manuais) e exportação .xlsx do recorte filtrado com cabeçalho congelado e cores do semáforo.</li>
+    <li><strong>Suposição declarada:</strong> as heurísticas do importador (cabeçalhos, blocos mensais, ano base das abas anuais, leitura da situação fiscal) foram calibradas com a planilha real, mas o significado das colunas não foi confirmado com o usuário; revise sempre a simulação. Os testes usam apenas dados sintéticos.</li>
+  </ul>
+
 </section>
 
 <!-- ============================ 5 ============================ -->
 <section>
   <h1>5. Modelo de dados</h1>
-  <p>Todas as tabelas de negócio têm a coluna <code>tenant_id</code>, e toda consulta filtra por ela. O esquema é criado e versionado pelo Flyway, em vinte e seis migrações: <code>V1</code> (base), <code>V2</code> (empresas atendidas, setores, entregas e setor do funcionário), <code>V3</code> (empresa, entrega e setor no processo) <code>V4</code> (processo encerrado pode ficar sem fluxo) <code>V5</code> (número da empresa; o número do processo deixa de ser único) <code>V6</code> (detalhes da notificação) <code>V7</code> (nome do responsável apagado no processo) <code>V8</code> (login por nome: e-mail opcional, senha provisória e versão da sessão), <code>V9</code> (requisitos por etapa), <code>V10</code> (aprovação em etapas) <code>V11</code> (automações) <code>V12</code> (servidor de e-mail da empresa) <code>V13</code> (retira o envio de e-mail: apaga as automações de e-mail e o servidor de e-mail guardado) <code>V14</code> (chat de ajuda com os administradores) <code>V15</code> (foto de perfil) e <code>V16</code> (bloqueio de conta, duas etapas, sessões encerradas e auditoria) <code>V17</code> (entrega exclusiva do setor), <code>V18</code> (toda entrega pertence a um setor) <code>V19</code> (prazo padrão da entrega em data), <code>V20</code> (auditoria com IP e navegador; fila de automações), <code>V21</code> (anonimização LGPD), <code>V22</code> (CRM contábil), <code>V23</code> (calendário, matriz de obrigações, recorrência, dependências e campos extras), <code>V24</code> (GED, XMLs fiscais e DF-e) <code>V25</code> (agente local e certificados) e <code>V26</code> (RPA: padrão do recibo, chaves de integração, certidões e caixa postal fiscal).</p>
+  <p>Todas as tabelas de negócio têm a coluna <code>tenant_id</code>, e toda consulta filtra por ela. O esquema é criado e versionado pelo Flyway, em vinte e sete migrações: <code>V1</code> (base), <code>V2</code> (empresas atendidas, setores, entregas e setor do funcionário), <code>V3</code> (empresa, entrega e setor no processo) <code>V4</code> (processo encerrado pode ficar sem fluxo) <code>V5</code> (número da empresa; o número do processo deixa de ser único) <code>V6</code> (detalhes da notificação) <code>V7</code> (nome do responsável apagado no processo) <code>V8</code> (login por nome: e-mail opcional, senha provisória e versão da sessão), <code>V9</code> (requisitos por etapa), <code>V10</code> (aprovação em etapas) <code>V11</code> (automações) <code>V12</code> (servidor de e-mail da empresa) <code>V13</code> (retira o envio de e-mail: apaga as automações de e-mail e o servidor de e-mail guardado) <code>V14</code> (chat de ajuda com os administradores) <code>V15</code> (foto de perfil) e <code>V16</code> (bloqueio de conta, duas etapas, sessões encerradas e auditoria) <code>V17</code> (entrega exclusiva do setor), <code>V18</code> (toda entrega pertence a um setor) <code>V19</code> (prazo padrão da entrega em data), <code>V20</code> (auditoria com IP e navegador; fila de automações), <code>V21</code> (anonimização LGPD), <code>V22</code> (CRM contábil), <code>V23</code> (calendário, matriz de obrigações, recorrência, dependências e campos extras), <code>V24</code> (GED, XMLs fiscais e DF-e) <code>V25</code> (agente local e certificados) <code>V26</code> (RPA: padrão do recibo, chaves de integração, certidões e caixa postal fiscal) e <code>V27</code> (Matriz Operacional: grupos econômicos, histórico de regime, checkpoints e notas de célula).</p>
   <figure>
     <svg viewBox="0 0 700 290" width="100%" role="img" aria-label="Relações entre as tabelas">
       <defs><marker id="e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#667085"/></marker>
@@ -712,6 +723,18 @@
 <tr><td>PATCH</td><td><code>/caixa-postal/{id}</code></td><td>Administrador e gestor</td><td>Marca como lida ou não lida.</td></tr>
 <tr><td>GET/POST/DELETE</td><td><code>/chaves-integracao[/{id}]</code></td><td>Administrador</td><td>Lista, cria (valor só na resposta) e revoga chaves de API.</td></tr>
 </tbody></table>
+<h2>Matriz Operacional (Contábil)</h2><table class="longa"><thead><tr><th style="width:9%">Método</th><th style="width:34%">Rota</th><th style="width:19%">Quem pode</th><th>O que faz</th></tr></thead><tbody>
+<tr><td>GET</td><td><code>/matriz-operacional[/visoes]</code></td><td>Setor Contábil, administrador</td><td>Visões disponíveis e grade com semáforo (filtros de grupo, regime, responsável, semáforo e busca).</td></tr>
+<tr><td>PUT</td><td><code>/matriz-operacional/celula</code></td><td>Contábil (usuário só como responsável)</td><td>Edita checkpoints e aplicabilidade da célula; audita.</td></tr>
+<tr><td>GET/POST/PATCH</td><td><code>/matriz-operacional/processos/{id}/notas[/{notaId}]</code></td><td>Setor Contábil</td><td>Notas da célula; resolver nota.</td></tr>
+<tr><td>GET</td><td><code>/matriz-operacional/exportar</code></td><td>Setor Contábil</td><td>Exporta o recorte filtrado em .xlsx.</td></tr>
+<tr><td>GET/POST/PATCH/DELETE</td><td><code>/grupos-economicos</code></td><td>Escrita: administrador e gestor</td><td>Grupos econômicos.</td></tr>
+<tr><td>PATCH</td><td><code>/clientes/{id}/grupo-economico</code></td><td>Administrador e gestor</td><td>Define grupo e código legado.</td></tr>
+<tr><td>GET/POST</td><td><code>/clientes/{id}/historico-regime</code></td><td>Leitura: Contábil; escrita: administrador e gestor</td><td>Histórico de regime tributário.</td></tr>
+<tr><td>POST</td><td><code>/importacao/planilha-declaracoes</code></td><td>Administrador e gestor</td><td>Importa a planilha legada (multipart; <code>confirmar=false</code> simula).</td></tr>
+</tbody></table>
+
+
 
 
 
@@ -806,7 +829,7 @@
   <h2>O que foi verificado</h2>
   <table>
     <tr><th style="width:62mm">Verificação</th><th>Resultado</th></tr>
-    <tr><td>221 testes automáticos de integração (banco H2 em modo MySQL) e 11 do agente local (TLS mútuo com certificados reais)</td><td class="ok">passam</td></tr>
+    <tr><td>253 testes automáticos de integração (banco H2 em modo MySQL) e 11 do agente local (TLS mútuo com certificados reais)</td><td class="ok">passam</td></tr>
     <tr><td>Requisitos por etapa: configuração e limites, bloqueio do avanço para todos os papéis, confirmação e anexo, voltar sem exigir, reentrada exige de novo, histórico</td><td class="ok">coberto por teste (5 testes)</td></tr>
     <tr><td>Aprovação em etapas: quem move direto, pedido, aprovação em nome do aprovador, recusa com motivo, retirada, cancelamento automático, etapa só de administrador, requisitos conferidos no pedido e na aprovação</td><td class="ok">coberto por teste (7 testes)</td></tr>
     <tr><td>Painel: atrasados por setor, tempo médio por etapa com prazo (datas controladas), carga por funcionário, abrangência por papel e filtro de setor</td><td class="ok">coberto por teste (5 testes)</td></tr>
@@ -884,7 +907,7 @@
 <!-- ============================ 10 ============================ -->
 <section>
   <h1>10. Próximos passos recomendados</h1>
-  <h2>Roteiro em fases (as cinco primeiras estão concluídas)</h2>
+  <h2>Roteiro em fases (a Matriz Operacional e as cinco primeiras estão concluídas)</h2>
   <ol>
     <li><strong>Fase 5 — RPA e recibos:</strong> <em>concluída</em> (recibos com PDFBox, <code>cliente_cnd</code>, <code>caixa_postal_fiscal</code> e chaves de API). Falta construir os robôs que capturam dados dos portais.</li>
     <li><strong>Fase 6 — Comunicação:</strong> e-mail e WhatsApp, portal do cliente por link mágico, protocolo de entrega e chamados.</li>
@@ -1004,6 +1027,11 @@
 <li>Criar e revogar chaves de API para robôs externos (A).</li>
 </ul>
 
+<h2>11.10b Matriz Operacional (Contábil)</h2>
+<ul>
+<li>Abrir Processos → Matriz Operacional; escolher a visão, filtrar e clicar numa célula para editar checkpoints, aplicabilidade e notas (A, G; usuário apenas onde é o responsável).</li>
+<li>Importar a planilha legada: primeiro simular, conferir o resumo e os avisos, depois confirmar (A, G). Exportar o recorte em .xlsx.</li>
+</ul>
 <h2>11.11 O que o sistema ainda não faz</h2>
 <ul>
 <li>Não envia e-mail, SMS nem WhatsApp (previsto na Fase 6); não captura dados dos portais do governo (só recebe o que robôs externos enviam); não concilia extratos OFX nem tem BI (Fase 7); não tem aplicativo de celular nativo (a tela se adapta ao celular).</li>

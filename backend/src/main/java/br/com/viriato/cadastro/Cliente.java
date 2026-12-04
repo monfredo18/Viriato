@@ -33,5 +33,8 @@ public class Cliente {
     @Enumerated(EnumType.STRING) @Column(name = "status_contratual")
     private br.com.viriato.crm.Enums.StatusContratual statusContratual = br.com.viriato.crm.Enums.StatusContratual.ATIVO;
     /** LGPD: quando os dados pessoais foram anonimizados. */
+    @Column(name = "grupo_economico_id") private Long grupoEconomicoId;
+    /** Código da empresa na planilha antiga do escritório. */
+    @Column(name = "codigo_legado") private String codigoLegado;
     @Column(name = "anonimizado_em") private java.time.Instant anonimizadoEm;
 }

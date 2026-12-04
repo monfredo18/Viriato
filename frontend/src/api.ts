@@ -215,3 +215,39 @@ export interface MensagemFiscal { id: number; empresaId: number; empresaNome: st
 export interface CaixaPostal { naoLidas: number; itens: MensagemFiscal[] }
 export interface ChaveIntegracao { id: number; nome: string; prefixo: string; ativa: boolean; criadoEm: string; ultimoUso: string | null }
 export interface ChaveCriada { chave: ChaveIntegracao; valor: string }
+
+// ---- Matriz Operacional (setor Contábil) ----
+export type Semaforo = 'VERDE' | 'AMARELO' | 'VERMELHO' | 'CINZA' | 'SEM_INICIO'
+export type StatusAplicabilidade = 'ATIVA' | 'NAO_OBRIGADA' | 'SEM_MOVIMENTO' | 'INATIVA' | 'PARALISADA' | 'BAIXADA' | 'ARQUIVO_MORTO'
+export type EtapaArquivo = 'PENDENTE' | 'GERADO' | 'RETIFICAR'
+export type TipoCertificado = 'PROPRIO' | 'PROCURACAO' | 'NAO_POSSUI'
+export type StatusProcessamento = 'AGUARDANDO' | 'PROCESSADA' | 'EM_MALHA' | 'COM_PENDENCIA'
+export type TipoNota = 'OBSERVACAO' | 'COBRANCA_CLIENTE' | 'PENDENCIA_FISCAL' | 'HISTORICO'
+export type RegimeHistorico = 'SN' | 'LP' | 'LR' | 'IMUNE' | 'ISENTA'
+export const ROTULO_APLICABILIDADE: Record<StatusAplicabilidade, string> = {
+  ATIVA: 'Ativa', NAO_OBRIGADA: 'Não obrigada', SEM_MOVIMENTO: 'Sem movimento', INATIVA: 'Inativa', PARALISADA: 'Paralisada', BAIXADA: 'Baixada', ARQUIVO_MORTO: 'Arquivo morto',
+}
+export const ROTULO_ETAPA_ARQUIVO: Record<EtapaArquivo, string> = { PENDENTE: 'Pendente', GERADO: 'Arquivo gerado', RETIFICAR: 'Retificar' }
+export const ROTULO_CERTIFICADO: Record<TipoCertificado, string> = { PROPRIO: 'Próprio', PROCURACAO: 'Procuração', NAO_POSSUI: 'Não possui' }
+export const ROTULO_PROCESSAMENTO: Record<StatusProcessamento, string> = { AGUARDANDO: 'Aguardando', PROCESSADA: 'Processada', EM_MALHA: 'Em malha', COM_PENDENCIA: 'Com pendência' }
+export const ROTULO_NOTA: Record<TipoNota, string> = { OBSERVACAO: 'Observação', COBRANCA_CLIENTE: 'Cobrança ao cliente', PENDENCIA_FISCAL: 'Pendência fiscal', HISTORICO: 'Histórico' }
+export const ROTULO_SEMAFORO: Record<Semaforo, string> = { VERDE: 'Concluída / transmitida', AMARELO: 'Em andamento / aguardando', VERMELHO: 'Atrasada / pendência / bloqueada', CINZA: 'Inativa / baixada / não obrigada', SEM_INICIO: 'Sem movimento ainda' }
+export interface MxVisao { modeloId: number; nome: string; periodicidade: 'MENSAL' | 'TRIMESTRAL' | 'ANUAL'; tipo: 'MENSAL' | 'FECHAMENTO' | 'ANUAL'; meses: number[] }
+export interface MxCheckpoint {
+  etapaArquivo: EtapaArquivo | null; dataTransmissao: string | null; numeroRecibo: string | null; tipoCertificado: TipoCertificado | null; statusProcessamento: StatusProcessamento | null
+  situacaoFiscalResumo: string | null; pendenciasDetalhadas: string | null; conferidoPorId: number | null; conferidoPorNome: string | null; dataConferencia: string | null; origem: string | null
+}
+export interface MxNota { id: number; campo: string; tipo: TipoNota; conteudo: string; autor: string | null; criadoEm: string; resolvidoEm: string | null }
+export interface MxCelula { processoId: number | null; semaforo: Semaforo; rotulo: string; prazo: string | null; checkpoint: MxCheckpoint | null; notasAbertas: number; notas: MxNota[]; bloqueadaPor: string[] }
+export interface MxLinha {
+  clienteId: number; codigo: string; grupoId: number | null; grupo: string | null; nome: string; regime: string | null; cnpj: string | null; responsavelId: number | null; responsavel: string | null
+  aplicabilidade: StatusAplicabilidade; celulas: Record<string, MxCelula>
+}
+export interface MxMatriz { visao: MxVisao; ano: number; colunas: { mes: number; rotulo: string }[]; linhas: MxLinha[]; contagem: Partial<Record<Semaforo, number>> }
+export interface GrupoEconomico { id: number; nome: string; empresas: number }
+export interface RegimePeriodo { id: number; regime: RegimeHistorico; dataInicio: string; dataFim: string | null; observacao: string | null }
+export interface ResumoAbaImportacao { aba: string; obrigacao: string | null; reconhecida: boolean; linhas: number; conciliadas: number; celulas: number; avisos: string[] }
+export interface ResultadoImportacao {
+  simulacao: boolean; ano: number; anoBase: number; abas: ResumoAbaImportacao[]; empresasConciliadas: number; naoConciliadas: string[]; empresasCriadas: number; gruposNovos: number
+  vinculosNovos: number; processosNovos: number; checkpoints: number; notasNovas: number; avisos: string[]
+}

@@ -49,8 +49,11 @@ public class MatrizService {
                                RegraDiaUtil regraDiaUtil, Esfera esfera, List<RegimeTributario> regimesAplicaveis, String observacao) {}
 
     public record ObrigacaoDaEmpresaDto(Long modeloId, String nome, String entregaNome, Periodicidade periodicidade, Esfera esfera, String vencimento, boolean vinculada,
-                                        boolean ativa, boolean compativel, Long responsavelId, boolean personalizado) {}
-    public record AtualizaVinculo(Boolean ativa, Long responsavelId, boolean limparResponsavel) {}
+                                        boolean ativa, boolean compativel, Long responsavelId, boolean personalizado,
+                                        br.com.viriato.matriz.EnumsMatriz.StatusAplicabilidade statusAplicabilidade) {}
+    public record AtualizaVinculo(Boolean ativa, Long responsavelId, boolean limparResponsavel, br.com.viriato.matriz.EnumsMatriz.StatusAplicabilidade statusAplicabilidade) {
+        public AtualizaVinculo(Boolean ativa, Long responsavelId, boolean limparResponsavel) { this(ativa, responsavelId, limparResponsavel, null); }
+    }
 
     static final List<Integer> TODOS_OS_MESES = List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
     static final List<ItemCatalogo> CATALOGO = List.of(
@@ -63,7 +66,15 @@ public class MatrizService {
             new ItemCatalogo("FGTS Digital", Periodicidade.MENSAL, ModoVencimento.DIA_DO_MES, 20, 1, TODOS_OS_MESES, RegraDiaUtil.ANTECIPAR_DIA_UTIL, Esfera.FEDERAL, List.of(), "Guia do FGTS do mês anterior"),
             new ItemCatalogo("Fechamento contábil mensal", Periodicidade.MENSAL, ModoVencimento.ULTIMO_DIA_UTIL, null, 1, TODOS_OS_MESES, RegraDiaUtil.MANTER_DATA, Esfera.FEDERAL, List.of(RegimeTributario.LUCRO_PRESUMIDO, RegimeTributario.LUCRO_REAL), "Prazo interno do escritório"),
             new ItemCatalogo("ECD (escrituração contábil digital)", Periodicidade.ANUAL, ModoVencimento.ULTIMO_DIA_UTIL, null, 5, List.of(12), RegraDiaUtil.MANTER_DATA, Esfera.FEDERAL, List.of(RegimeTributario.LUCRO_PRESUMIDO, RegimeTributario.LUCRO_REAL), "Último dia útil de maio do ano seguinte"),
-            new ItemCatalogo("ECF (escrituração contábil fiscal)", Periodicidade.ANUAL, ModoVencimento.ULTIMO_DIA_UTIL, null, 7, List.of(12), RegraDiaUtil.MANTER_DATA, Esfera.FEDERAL, List.of(RegimeTributario.LUCRO_PRESUMIDO, RegimeTributario.LUCRO_REAL), "Último dia útil de julho do ano seguinte"));
+            new ItemCatalogo("ECF (escrituração contábil fiscal)", Periodicidade.ANUAL, ModoVencimento.ULTIMO_DIA_UTIL, null, 7, List.of(12), RegraDiaUtil.MANTER_DATA, Esfera.FEDERAL, List.of(RegimeTributario.LUCRO_PRESUMIDO, RegimeTributario.LUCRO_REAL), "Último dia útil de julho do ano seguinte"),
+            new ItemCatalogo("DEFIS (Simples Nacional)", Periodicidade.ANUAL, ModoVencimento.ULTIMO_DIA_UTIL, null, 3, List.of(12), RegraDiaUtil.MANTER_DATA, Esfera.FEDERAL, List.of(RegimeTributario.SIMPLES_NACIONAL), "Último dia útil de março do ano seguinte"),
+            new ItemCatalogo("DIMOB", Periodicidade.ANUAL, ModoVencimento.ULTIMO_DIA_UTIL, null, 2, List.of(12), RegraDiaUtil.MANTER_DATA, Esfera.FEDERAL, List.of(), "Último dia útil de fevereiro do ano seguinte"),
+            new ItemCatalogo("DMED", Periodicidade.ANUAL, ModoVencimento.ULTIMO_DIA_UTIL, null, 2, List.of(12), RegraDiaUtil.MANTER_DATA, Esfera.FEDERAL, List.of(), "Último dia útil de fevereiro do ano seguinte"),
+            new ItemCatalogo("Informe de Rendimentos", Periodicidade.ANUAL, ModoVencimento.ULTIMO_DIA_UTIL, null, 2, List.of(12), RegraDiaUtil.MANTER_DATA, Esfera.FEDERAL, List.of(), "Último dia útil de fevereiro do ano seguinte"),
+            new ItemCatalogo("IBGE (pesquisas anuais)", Periodicidade.ANUAL, ModoVencimento.DIA_DO_MES, 30, 4, List.of(12), RegraDiaUtil.ANTECIPAR_DIA_UTIL, Esfera.FEDERAL, List.of(), "O prazo vem na carta da pesquisa: ajuste"),
+            new ItemCatalogo("Distribuição de lucros e ata", Periodicidade.TRIMESTRAL, ModoVencimento.ULTIMO_DIA_UTIL, null, 1, List.of(3, 6, 9, 12), RegraDiaUtil.MANTER_DATA, Esfera.FEDERAL, List.of(RegimeTributario.LUCRO_PRESUMIDO, RegimeTributario.LUCRO_REAL), "Prazo interno do escritório"),
+            new ItemCatalogo("Apuração de lucro ou prejuízo", Periodicidade.TRIMESTRAL, ModoVencimento.ULTIMO_DIA_UTIL, null, 1, List.of(3, 6, 9, 12), RegraDiaUtil.MANTER_DATA, Esfera.FEDERAL, List.of(RegimeTributario.LUCRO_REAL), "Prazo interno do escritório"),
+            new ItemCatalogo("Cobrança de extratos bancários", Periodicidade.MENSAL, ModoVencimento.DIA_DO_MES, 10, 1, TODOS_OS_MESES, RegraDiaUtil.POSTERGAR_DIA_UTIL, Esfera.FEDERAL, List.of(), "Prazo interno do escritório"));
 
     private final ObrigacaoModeloRepository modelos;
     private final ClienteObrigacaoRepository vinculos;
@@ -276,7 +287,7 @@ public class MatrizService {
             if (quem.papel() != Papel.ADMIN && (e == null || meuSetor == null || !meuSetor.equals(e.getSetorDonoId()))) continue;
             ClienteObrigacao v = vs.get(m.getId());
             out.add(new ObrigacaoDaEmpresaDto(m.getId(), m.getNome(), e == null ? null : e.getNome(), m.getPeriodicidade(), m.getEsfera(), descreverVencimento(m),
-                    v != null, v != null && v.isAtivo() && m.isAtivo(), compativel(c, m), v == null ? null : v.getResponsavelId(), v != null && v.isPersonalizado()));
+                    v != null, v != null && v.isAtivo() && m.isAtivo(), compativel(c, m), v == null ? null : v.getResponsavelId(), v != null && v.isPersonalizado(), v == null ? null : v.getStatusAplicabilidade()));
         }
         return out;
     }
@@ -289,6 +300,7 @@ public class MatrizService {
         ClienteObrigacao v = vinculos.findByClienteIdAndModeloIdAndTenantId(clienteId, modeloId, quem.tenantId()).orElse(null);
         if (v == null) { criarVinculo(c, m, !compativel(c, m)); v = vinculos.findByClienteIdAndModeloIdAndTenantId(clienteId, modeloId, quem.tenantId()).orElseThrow(); }
         if (r.ativa() != null) { v.setAtivo(r.ativa()); v.setPersonalizado(true); }
+        if (r.statusAplicabilidade() != null) { v.setStatusAplicabilidade(r.statusAplicabilidade()); v.setPersonalizado(true); }
         if (r.limparResponsavel()) { v.setResponsavelId(null); v.setPersonalizado(true); }
         else if (r.responsavelId() != null) {
             usuarios.findByIdAndTenantId(r.responsavelId(), quem.tenantId()).filter(br.com.viriato.usuario.Usuario::isAtivo).orElseThrow(() -> new NegocioException("O responsável precisa ser um funcionário ativo"));
@@ -298,7 +310,7 @@ public class MatrizService {
         vinculos.save(v);
         Entrega e = entregas.findByIdAndTenantId(m.getEntregaId(), quem.tenantId()).orElse(null);
         return new ObrigacaoDaEmpresaDto(m.getId(), m.getNome(), e == null ? null : e.getNome(), m.getPeriodicidade(), m.getEsfera(), descreverVencimento(m), true,
-                v.isAtivo() && m.isAtivo(), compativel(c, m), v.getResponsavelId(), v.isPersonalizado());
+                v.isAtivo() && m.isAtivo(), compativel(c, m), v.getResponsavelId(), v.isPersonalizado(), v.getStatusAplicabilidade());
     }
 
     // ---------- vencimento ----------

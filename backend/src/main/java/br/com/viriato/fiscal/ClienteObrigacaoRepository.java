@@ -8,5 +8,6 @@ public interface ClienteObrigacaoRepository extends JpaRepository<ClienteObrigac
     List<ClienteObrigacao> findByClienteIdAndTenantId(Long clienteId, Long tenantId);
     Optional<ClienteObrigacao> findByClienteIdAndModeloIdAndTenantId(Long clienteId, Long modeloId, Long tenantId);
     List<ClienteObrigacao> findByModeloIdAndTenantIdAndAtivoTrue(Long modeloId, Long tenantId);
+    List<ClienteObrigacao> findByModeloIdAndTenantId(Long modeloId, Long tenantId);
     boolean existsByClienteIdAndModeloId(Long clienteId, Long modeloId);
 }

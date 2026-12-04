@@ -12,6 +12,9 @@ public interface ProcessoRepository extends JpaRepository<Processo, Long>, JpaSp
     Optional<Processo> findByIdAndTenantId(Long id, Long tenantId);
     boolean existsByTenantIdAndClienteIdAndObrigacaoModeloIdAndCompetenciaAnoAndCompetenciaMes(Long tenantId, Long clienteId, Long modeloId, Integer ano, Integer mes);
     List<Processo> findByTenantIdAndClienteIdAndObrigacaoModeloIdAndCompetenciaAnoAndCompetenciaMesAndStatus(Long tenantId, Long clienteId, Long modeloId, Integer ano, Integer mes, StatusProcesso status);
+    Optional<Processo> findFirstByTenantIdAndClienteIdAndObrigacaoModeloIdAndCompetenciaAnoAndCompetenciaMes(Long tenantId, Long clienteId, Long modeloId, Integer ano, Integer mes);
+    List<Processo> findByTenantIdAndObrigacaoModeloIdAndCompetenciaAno(Long tenantId, Long modeloId, Integer ano);
+    List<Processo> findByTenantIdAndIdIn(Long tenantId, java.util.Collection<Long> ids);
     List<Processo> findByTenantIdAndCompetenciaAnoAndCompetenciaMes(Long tenantId, Integer ano, Integer mes);
 
     // Processos EM ANDAMENTO que usam cada cadastro: só eles impedem apagar o cadastro.

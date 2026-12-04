@@ -196,6 +196,17 @@ Ver `.env.example` e `backend/src/main/resources/application.yml`. Obrigatórias
 | `VIRIATO_RPA_ENTREGA_REGULARIZACAO`, `VIRIATO_RPA_ENTREGA_INTIMACAO` | Nomes das entregas usadas para abrir processos de regularização (CND) e de intimação (padrões "Regularização fiscal" e "Intimação fiscal") |
 | `AUTOMACAO_TENTATIVAS`, `AUTOMACAO_RETRY_BASE_SEGUNDOS` | Tentativas das automações (padrão 3) e espera base entre elas (padrão 60 s, dobrando) |
 
+## Matriz Operacional (Contábil)
+
+Visão de alta densidade ("gestão à vista") que substitui a planilha legada de declarações. Só o setor **Contábil** (e o administrador) acessa; os demais recebem 403. Cada célula é um processo (empresa × obrigação × competência).
+
+- **Aba** "Matriz Operacional" em Processos (`?vista=matriz`), com visões mensais, trimestrais e anuais (colunas de checkpoint), colunas fixas (Cód., Grupo, Cliente, Regime, CNPJ, Responsável), filtros instantâneos, semáforo, gaveta de edição rápida e triângulo com histórico no hover.
+- **Semáforo** (calculado no servidor): cinza (não aplicável/inativa/cancelada) → vermelho (malha, pendência, bloqueio por dependência ou atraso) → verde (transmitida, concluída ou processada) → amarelo (retificar, gerado, cobrança ao cliente, aguardando ou em andamento) → sem início.
+- **Rotas:** `GET /api/matriz-operacional[/visoes]`, `PUT /api/matriz-operacional/celula`, `GET|POST /api/matriz-operacional/processos/{id}/notas`, `PATCH .../notas/{notaId}`, `GET /api/matriz-operacional/exportar` (.xlsx com cabeçalho congelado e cores), `/api/grupos-economicos`, `PATCH /api/clientes/{id}/grupo-economico`, `GET|POST /api/clientes/{id}/historico-regime`.
+- **Importação:** `POST /api/importacao/planilha-declaracoes` (multipart `arquivo`; `ano`, `anoBase` para abas anuais, `confirmar=false` simula, `criarEmpresas`). Idempotente e sem sobrescrever o que foi lançado à mão. As heurísticas de leitura das colunas são suposições; confira a simulação antes de confirmar.
+- **Fase 5:** o recibo baixado pelo RPA preenche número do recibo e data de transmissão (origem `RECIBO_RPA`).
+- Migração `V27`; permissões: administrador e gestor editam tudo, usuário só onde é o responsável.
+
 ## Produção (sugestão AWS)
 
 ECS Fargate (backend + frontend) · RDS MySQL · S3 com bloqueio de acesso público e criptografia · Task Role do ECS com permissão só no bucket · HTTPS no ALB. As imagens são geradas pelos `Dockerfile` de `backend/` e `frontend/`.

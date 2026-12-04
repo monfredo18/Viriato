@@ -8,5 +8,6 @@ public interface ProcessoDependenciaRepository extends JpaRepository<ProcessoDep
     List<ProcessoDependencia> findByProcessoIdAndTenantId(Long processoId, Long tenantId);
     List<ProcessoDependencia> findByPredecessorIdAndTenantId(Long predecessorId, Long tenantId);
     Optional<ProcessoDependencia> findByIdAndProcessoIdAndTenantId(Long id, Long processoId, Long tenantId);
+    List<ProcessoDependencia> findByTenantIdAndProcessoIdIn(Long tenantId, java.util.Collection<Long> processoIds);
     boolean existsByProcessoIdAndPredecessorId(Long processoId, Long predecessorId);
 }

@@ -1182,3 +1182,67 @@ tr.arquivado td { opacity: .6; }
 /* Certificados e agente */
 .codigo-agente { font: 700 2rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .18em; margin: .25rem 0 .75rem; color: var(--link); }
 .comando { margin: .5rem 0; padding: .75rem 1rem; overflow-x: auto; border: 1px solid var(--borda); border-radius: 10px; background: var(--fundo-suave, rgba(127, 127, 127, .08)); font: .85rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; user-select: all; }
+
+/* Matriz Operacional (setor Contábil) */
+.mx-barra { display: flex; gap: .65rem; align-items: center; flex-wrap: wrap; margin-bottom: .75rem; }
+.mx-barra select { width: auto; max-width: 20rem; }
+.mx-ano { display: inline-flex; gap: .4rem; align-items: center; font-weight: 600; }
+.mx-ano input { width: 5.5rem; }
+.mx-filtros { margin-bottom: .5rem; }
+.mx-legenda { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-bottom: .6rem; }
+.mx-leg { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .6rem; font-size: 12px; }
+.mx-leg i { width: .8rem; height: .8rem; border-radius: 2px; display: inline-block; border: 1px solid rgba(0, 0, 0, .25); }
+.mx-leg.ativa { outline: 2px solid var(--azul); }
+.mx-leg.verde i, .mx-cel.verde, .mx-selo.verde { background: #c6efce; color: #14532d; }
+.mx-leg.amarelo i, .mx-cel.amarelo, .mx-selo.amarelo { background: #ffeb9c; color: #5c4400; }
+.mx-leg.vermelho i, .mx-cel.vermelho, .mx-selo.vermelho { background: #ffc7ce; color: #7f1020; }
+.mx-leg.cinza i, .mx-cel.cinza, .mx-selo.cinza { background: #d9d2e9; color: #3b3350; }
+.mx-leg.verde i { background: #6fcf86; } .mx-leg.amarelo i { background: #f2c230; } .mx-leg.vermelho i { background: #e8667a; } .mx-leg.cinza i { background: #a99ccd; }
+.mx-selo { display: inline-block; padding: .15rem .6rem; border-radius: 3px; font-weight: 700; font-size: 12px; }
+.mx-selo.sem_inicio { background: transparent; border: 1px solid var(--borda); color: var(--suave); }
+
+.mx-rolagem { overflow: auto; max-height: calc(100vh - 17rem); border: 1px solid var(--borda); border-radius: var(--raio); background: var(--card); }
+table.mx { border-collapse: separate; border-spacing: 0; font-size: 12px; width: max-content; min-width: 100%; }
+table.mx th, table.mx td { border-right: 1px solid var(--borda); border-bottom: 1px solid var(--borda); padding: .25rem .45rem; white-space: nowrap; text-align: center; background: var(--card); }
+table.mx thead th { position: sticky; top: 0; z-index: 3; background: color-mix(in srgb, var(--card) 88%, var(--azul)); font-size: 11.5px; }
+table.mx thead th small { display: block; font-weight: 400; color: var(--suave); }
+table.mx tbody th { text-align: left; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.mx-f { position: sticky; z-index: 2; overflow: hidden; text-overflow: ellipsis; }
+thead .mx-f { z-index: 4; }
+.mx-f.f0 { left: 0; min-width: 3.4rem; max-width: 3.4rem; }
+.mx-f.f1 { left: 3.4rem; min-width: 7rem; max-width: 7rem; }
+.mx-f.f2 { left: 10.4rem; min-width: 14rem; max-width: 14rem; font-weight: 600; }
+.mx-f.f3 { left: 24.4rem; min-width: 4rem; max-width: 4rem; text-align: center !important; }
+.mx-f.f4 { left: 28.4rem; min-width: 9.5rem; max-width: 9.5rem; }
+.mx-f.f5 { left: 37.9rem; min-width: 7rem; max-width: 7rem; border-right: 2px solid var(--borda-forte); }
+tr.mx-inativa th { color: var(--suave); }
+.mx-cel { position: relative; padding: 0 !important; min-width: 6.2rem; }
+.mx-cel > button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: .35rem .45rem; cursor: pointer; min-height: 1.6em; }
+.mx-cel > button:hover, .mx-cel > button:focus-visible { outline: 2px solid var(--azul); outline-offset: -2px; }
+.mx-cel.tem-nota::after { content: ''; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 11px 11px 0; border-color: transparent #d9302c transparent transparent; pointer-events: none; }
+.mx-hist { display: none; position: absolute; top: 100%; right: 0; z-index: 8; width: 18rem; text-align: left; white-space: normal; padding: .5rem .7rem; background: var(--card); color: var(--texto, inherit); border: 1px solid var(--borda-forte); border-radius: 4px; box-shadow: 0 10px 30px var(--sombra); }
+.mx-cel:hover .mx-hist, .mx-cel:focus-within .mx-hist { display: block; }
+.mx-hist p { margin: 0 0 .4rem; font-size: 12px; } .mx-hist p:last-child { margin: 0; }
+.mx-hist p.resolvida { opacity: .55; text-decoration: line-through; }
+
+.mx-fundo { position: fixed; inset: 0; z-index: 20; background: rgba(5, 10, 24, .35); display: flex; justify-content: flex-end; }
+.mx-gaveta { width: min(30rem, 100vw); height: 100%; overflow-y: auto; background: var(--card); border-left: 3px solid var(--azul); padding: 1rem 1.2rem 2rem; box-shadow: -18px 0 50px var(--sombra); }
+.mx-gaveta header { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+.mx-gaveta h3 { margin: 0 0 .15rem; font-size: 1.05rem; }
+.mx-gaveta label { display: block; margin-bottom: .6rem; font-size: 12.5px; font-weight: 600; }
+.mx-gaveta label input:not([type=checkbox]), .mx-gaveta label select, .mx-gaveta label textarea { width: 100%; font-weight: 400; margin-top: .15rem; }
+.mx-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .8rem; }
+.mx-hoje { display: flex; gap: .3rem; } .mx-hoje input { flex: 1; min-width: 0; }
+.mx-check { display: flex !important; gap: .45rem; align-items: center; font-weight: 500 !important; }
+.mx-acoes { display: flex; gap: .5rem; margin: .8rem 0; flex-wrap: wrap; }
+.mx-notas h4, .mx-empresa h4 { margin: 1rem 0 .4rem; }
+.mx-notas ul, .mx-regimes { list-style: none; padding: 0; margin: 0 0 .6rem; }
+.mx-notas li { padding: .35rem 0; border-bottom: 1px solid var(--borda); font-size: 12.5px; }
+.mx-notas li.resolvida { opacity: .55; }
+.mx-tipo { display: inline-block; padding: 0 .4rem; border-radius: 3px; font-size: 11px; font-weight: 700; background: var(--azul-fundo); color: var(--link); }
+.mx-tipo.pendencia_fiscal { background: #ffc7ce; color: #7f1020; } .mx-tipo.cobranca_cliente { background: #ffeb9c; color: #5c4400; } .mx-tipo.historico { background: #e5e7eb; color: #374151; }
+.mx-nota-nova { display: grid; grid-template-columns: 9rem 1fr auto; gap: .4rem; }
+.mx-empresa { margin-top: 1rem; border-top: 1px solid var(--borda); padding-top: .6rem; }
+.mx-empresa summary { cursor: pointer; font-weight: 700; }
+.mx-regimes li { font-size: 12.5px; padding: .2rem 0; }
+@media (max-width: 720px) { .mx-duas { grid-template-columns: 1fr; } .mx-nota-nova { grid-template-columns: 1fr; } .mx-rolagem { max-height: none; } }

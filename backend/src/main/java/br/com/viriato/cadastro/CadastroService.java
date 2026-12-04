@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CadastroService {
     private final br.com.viriato.crm.FichaFiscalService fichaFiscal;
+    private final br.com.viriato.matriz.CadastroMatrizService regimes;
     private final br.com.viriato.crm.ChecklistService checklists;
     private final org.springframework.context.ApplicationEventPublisher eventos;
     private final ClienteRepository clientes;
@@ -38,9 +39,10 @@ public class CadastroService {
     public CadastroService(ClienteRepository clientes, SetorRepository setores,
                            EntregaRepository entregas, FluxoRepository fluxos,
                            ProcessoRepository processos, UsuarioRepository usuarios, FluxoService fluxoService,
-                           br.com.viriato.crm.FichaFiscalService fichaFiscal, br.com.viriato.crm.ChecklistService checklists,
+                           br.com.viriato.crm.FichaFiscalService fichaFiscal, br.com.viriato.matriz.CadastroMatrizService regimes, br.com.viriato.crm.ChecklistService checklists,
                            org.springframework.context.ApplicationEventPublisher eventos) {
         this.fichaFiscal = fichaFiscal;
+        this.regimes = regimes;
         this.checklists = checklists;
         this.eventos = eventos;
         this.fluxoService = fluxoService;
@@ -78,6 +80,7 @@ public class CadastroService {
         c.setStatusContratual(br.com.viriato.crm.Enums.StatusContratual.ONBOARDING);   // empresa nova entra em onboarding (com o checklist)
         fichaFiscal.aplicar(c, fiscal);
         c = clientes.save(c);
+        regimes.sincronizar(c);
         checklists.aoMudarStatus(c, null);
         if (fiscal != null) eventos.publishEvent(new br.com.viriato.fiscal.FiscalDoClienteAtualizado(tid, c.getId()));
         return dto(c);
@@ -102,6 +105,7 @@ public class CadastroService {
         br.com.viriato.crm.Enums.StatusContratual antes = c.getStatusContratual();
         fichaFiscal.aplicar(c, fiscal);
         c = clientes.save(c);
+        regimes.sincronizar(c);
         checklists.aoMudarStatus(c, antes);
         if (fiscal != null) eventos.publishEvent(new br.com.viriato.fiscal.FiscalDoClienteAtualizado(tid, c.getId()));
         return dto(c);
