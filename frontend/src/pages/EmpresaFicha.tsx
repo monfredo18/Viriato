@@ -10,8 +10,8 @@ import { useAuth } from '../auth'
 import { fmtData } from '../formato'
 import { Ged, NotasXml } from './EmpresaGed'
 
-type Aba = 'dados' | 'socios' | 'contatos' | 'certificados' | 'procuracoes' | 'obrigacoes' | 'certidoes' | 'ged' | 'xml' | 'checklist'
-const ABAS: [Aba, string][] = [['dados', 'Dados fiscais'], ['socios', 'Sócios'], ['contatos', 'Contatos'], ['certificados', 'Certificados'], ['procuracoes', 'Procurações'], ['obrigacoes', 'Obrigações'], ['certidoes', 'Certidões'], ['ged', 'Documentos (GED)'], ['xml', 'Notas fiscais'], ['checklist', 'Checklist']]
+type Aba = 'dados' | 'socios' | 'contatos' | 'certificados' | 'procuracoes' | 'obrigacoes' | 'certidoes' | 'ged' | 'xml' | 'mensagens' | 'checklist'
+const ABAS: [Aba, string][] = [['dados', 'Dados fiscais'], ['socios', 'Sócios'], ['contatos', 'Contatos'], ['certificados', 'Certificados'], ['procuracoes', 'Procurações'], ['obrigacoes', 'Obrigações'], ['certidoes', 'Certidões'], ['ged', 'Documentos (GED)'], ['xml', 'Notas fiscais'], ['mensagens', 'Mensagens'], ['checklist', 'Checklist']]
 const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO']
 
 /** Do nome completo do certificado (CN=..., O=...) fica só o CN. */
@@ -57,6 +57,7 @@ export default function EmpresaFicha() {
           {aba === 'certidoes' && <TabelaCnd empresaId={ficha.id} />}
           {aba === 'ged' && <Ged clienteId={ficha.id} />}
           {aba === 'xml' && <NotasXml clienteId={ficha.id} />}
+          {aba === 'mensagens' && <Mensagens ficha={ficha} />}
           {aba === 'checklist' && <Checklist ficha={ficha} base={base} agir={agir} />}
         </>
       )}
@@ -368,5 +369,73 @@ function ObrigacoesDaEmpresa({ base }: { base: string }) {
         </tbody>
       </table></div>
     </section>
+  )
+}
+
+interface MensagemEnviada { id: number; canal: 'EMAIL' | 'WHATSAPP'; destinatario: string; assunto: string | null; corpo: string; status: 'ENVIADA' | 'FALHA' | 'MANUAL'; erro: string | null; criadoEm: string }
+interface RespostaEnvio { status: 'ENVIADA' | 'FALHA' | 'MANUAL'; erro: string | null; link: string | null }
+const ROTULO_ENVIO = { ENVIADA: 'Enviada', FALHA: 'Falhou', MANUAL: 'Aberta no WhatsApp' }
+
+/** Envio de e-mail e WhatsApp ao contato da empresa, com o histórico do que já saiu. */
+function Mensagens({ ficha }: { ficha: Ficha }) {
+  const [canal, setCanal] = useState<'EMAIL' | 'WHATSAPP'>('EMAIL')
+  const [contatoId, setContatoId] = useState('')
+  const [outro, setOutro] = useState('')
+  const [assunto, setAssunto] = useState('')
+  const [texto, setTexto] = useState('')
+  const [lista, setLista] = useState<MensagemEnviada[]>([])
+  const [erro, setErro] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const carregar = useCallback(() => { api.get<MensagemEnviada[]>(`/comunicacao/mensagens?clienteId=${ficha.id}`).then(setLista).catch((e) => setErro(e.message)) }, [ficha.id])
+  useEffect(carregar, [carregar])
+  const contatos = ficha.contatos.filter((c) => (canal === 'EMAIL' ? c.email : c.telefone))
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault(); setErro(''); setAviso(''); setEnviando(true)
+    try {
+      const r = await api.post<RespostaEnvio>('/comunicacao/enviar', { canal, clienteId: ficha.id, contatoId: contatoId ? Number(contatoId) : null, destinatario: contatoId ? null : outro, assunto, mensagem: texto })
+      if (r.link) window.open(r.link, '_blank', 'noopener')
+      setAviso(r.status === 'ENVIADA' ? 'Mensagem enviada.' : r.status === 'MANUAL' ? 'O WhatsApp foi aberto com a mensagem pronta; é só enviar.' : `Não foi possível enviar: ${r.erro}`)
+      if (r.status !== 'FALHA') setTexto('')
+      carregar()
+    } catch (err) { setErro((err as Error).message) } finally { setEnviando(false) }
+  }
+  return (
+    <div className="grade">
+      <form className="cartao" onSubmit={enviar}>
+        <h3>Nova mensagem</h3>
+        {erro && <p className="erro">{erro}</p>}
+        {aviso && <p className="sucesso" role="status">{aviso}</p>}
+        <label>Canal
+          <select value={canal} onChange={(e) => { setCanal(e.target.value as 'EMAIL' | 'WHATSAPP'); setContatoId('') }}><option value="EMAIL">E-mail</option><option value="WHATSAPP">WhatsApp</option></select>
+        </label>
+        <label>Para
+          <select value={contatoId} onChange={(e) => setContatoId(e.target.value)}>
+            <option value="">Outro destinatário…</option>
+            {contatos.map((c) => <option key={c.id} value={c.id}>{c.nome} — {canal === 'EMAIL' ? c.email : c.telefone}</option>)}
+          </select>
+        </label>
+        {!contatoId && <label>{canal === 'EMAIL' ? 'E-mail' : 'Telefone com DDD'}<input required value={outro} onChange={(e) => setOutro(e.target.value)} /></label>}
+        {canal === 'EMAIL' && <label>Assunto<input maxLength={200} value={assunto} onChange={(e) => setAssunto(e.target.value)} placeholder="Mensagem do escritório" /></label>}
+        <label>Mensagem<textarea required rows={5} maxLength={4000} value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
+        <div className="linha-acoes"><button className="primario" disabled={enviando}>{enviando ? 'Enviando…' : canal === 'EMAIL' ? 'Enviar e-mail' : 'Enviar WhatsApp'}</button></div>
+      </form>
+      <section className="cartao">
+        <h3>Histórico</h3>
+        <div className="tabela-wrap"><table>
+          <thead><tr><th>Quando</th><th>Canal</th><th>Para</th><th>Mensagem</th><th>Situação</th></tr></thead>
+          <tbody>
+            {lista.map((m) => (
+              <tr key={m.id}>
+                <td>{new Date(m.criadoEm).toLocaleString('pt-BR')}</td><td>{m.canal === 'EMAIL' ? 'E-mail' : 'WhatsApp'}</td><td>{m.destinatario}</td>
+                <td title={m.corpo}>{m.assunto ? <b>{m.assunto}: </b> : null}{m.corpo.length > 60 ? `${m.corpo.slice(0, 60)}…` : m.corpo}</td>
+                <td><span className={`selo ${m.status === 'FALHA' ? 'cancelado' : 'concluido'}`} title={m.erro ?? ''}>{ROTULO_ENVIO[m.status]}</span></td>
+              </tr>
+            ))}
+            {lista.length === 0 && <tr><td colSpan={5} className="vazio">Nenhuma mensagem enviada a esta empresa ainda.</td></tr>}
+          </tbody>
+        </table></div>
+      </section>
+    </div>
   )
 }

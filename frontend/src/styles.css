@@ -1246,3 +1246,11 @@ tr.mx-inativa th { color: var(--suave); }
 .mx-empresa summary { cursor: pointer; font-weight: 700; }
 .mx-regimes li { font-size: 12.5px; padding: .2rem 0; }
 @media (max-width: 720px) { .mx-duas { grid-template-columns: 1fr; } .mx-nota-nova { grid-template-columns: 1fr; } .mx-rolagem { max-height: none; } }
+
+/* Engrenagem de Configurações (ao lado do sino) */
+.icone-topo { width: 40px; height: 40px; border-radius: 50%; background: var(--bg); border: 1px solid var(--borda); color: var(--suave); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.icone-topo:hover:not(:disabled) { border-color: var(--azul); color: var(--link); background: var(--azul-fundo); }
+.icone-topo svg { width: 19px; height: 19px; }
+.resultado-teste { margin-top: .6rem; padding: .55rem .8rem; border-radius: 8px; font-size: .9rem; }
+.resultado-teste.ok { background: var(--verde-fundo, #e8f5ec); color: var(--verde, #1c7a3b); }
+.resultado-teste.falha { background: var(--vermelho-fundo, #fdecec); color: var(--vermelho, #b3261e); }

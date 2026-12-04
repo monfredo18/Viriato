@@ -10,7 +10,7 @@ import Entregas from './Entregas'
 
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 const TODOS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-type Aba = 'obrigacoes' | 'modelos' | 'feriados' | 'gerar'
+type Aba = 'obrigacoes' | 'modelos' | 'gerar'
 
 /** Matriz tributária: modelos de obrigação, feriados do calendário fiscal e geração dos processos da competência (administrador e gestor). */
 export default function Obrigacoes() {
@@ -18,7 +18,7 @@ export default function Obrigacoes() {
   const [aba, setAba] = useState<Aba>('obrigacoes')
   // Quem não é gestão vê só a lista de obrigações do próprio setor.
   if (!podeGerenciar) return <Entregas />
-  const abas: [Aba, string][] = [['obrigacoes', 'Obrigações'], ['modelos', 'Vencimentos e empresas'], ['gerar', 'Gerar competência'], ['feriados', 'Feriados']]
+  const abas: [Aba, string][] = [['obrigacoes', 'Obrigações'], ['modelos', 'Vencimentos e empresas'], ['gerar', 'Gerar competência']]
   return (
     <>
       <div className="abas" role="tablist">
@@ -32,7 +32,6 @@ export default function Obrigacoes() {
         <Modelos />
       </>)}
       {aba === 'gerar' && <Gerar />}
-      {aba === 'feriados' && <Feriados />}
     </>
   )
 }
@@ -228,7 +227,7 @@ function Gerar() {
 }
 
 // ---------------------------------------------------------------- feriados
-function Feriados() {
+export function Feriados() {
   const [lista, setLista] = useState<Feriado[]>([])
   const [erro, setErro] = useState('')
   const [f, setF] = useState({ escopo: 'ESTADUAL', uf: '', ibge: '', tipo: 'fixo', dia: '', mes: '', data: '', descricao: '' })

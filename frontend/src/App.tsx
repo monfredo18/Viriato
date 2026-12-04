@@ -4,6 +4,7 @@ import { api, ROTULO_PAPEL, type Pagina, type Processo } from './api'
 import Icone, { type NomeIcone } from './Icones'
 import { useAuth } from './auth'
 import Sino from './Sino'
+import Configuracoes from './pages/Configuracoes'
 import Ajuda from './Ajuda'
 import Avatar from './Avatar'
 import Perfil from './Perfil'
@@ -136,6 +137,9 @@ function Layout() {
           <BotaoTema />
           <Ajuda />
           <Sino />
+          {(ehAdmin || usuario?.papel === 'GESTOR') && (
+            <button type="button" className="icone-topo" title="Configurações" aria-label="Configurações" onClick={() => nav('/configuracoes')}><Icone nome="engrenagem" /></button>
+          )}
           <button type="button" className="perfil" onClick={() => setPerfilAberto(true)} title="Meu perfil e foto">
             <Avatar id={usuario?.id} nome={usuario?.nome} versao={usuario?.fotoVersao} tamanho={40} />
             <span className="perfil-txt">
@@ -153,6 +157,7 @@ function Layout() {
             <Route path="/painel" element={<Painel />} />
             <Route path="/cadastros" element={<Cadastros />} />
             <Route path="/cadastros/empresas/:id" element={<EmpresaFicha />} />
+            <Route path="/configuracoes" element={<Configuracoes />} />
             <Route path="/obrigacoes" element={<Obrigacoes />} />
             <Route path="/entregas" element={<Navigate to="/obrigacoes" replace />} />
             <Route path="/fluxos" element={<Navigate to="/obrigacoes" replace />} />

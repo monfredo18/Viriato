@@ -5,10 +5,9 @@ import {
   type CaixaPostal, type ChaveCriada, type ChaveIntegracao, type Cliente, type Cnd, type Criticidade, type EsferaCnd, type LoteRecibos, type PainelCnd, type SituacaoCnd, type SituacaoRecibo,
 } from '../api'
 import BotaoApagar from '../BotaoApagar'
-import { useAuth } from '../auth'
 import { fmtData } from '../formato'
 
-type Aba = 'recibos' | 'certidoes' | 'caixa' | 'integracao'
+type Aba = 'recibos' | 'certidoes' | 'caixa'
 
 const quando = (iso: string | null) => (iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca')
 const SELO_RECIBO: Record<SituacaoRecibo, [string, string]> = {
@@ -18,12 +17,11 @@ const SELO_RECIBO: Record<SituacaoRecibo, [string, string]> = {
 
 /**
  * Automação fiscal (RPA): baixa automática de recibos, monitoramento de certidões negativas e caixa postal fiscal. Os robôs
- * externos usam as mesmas rotas, com uma chave de API (aba Integração, só para o administrador).
+ * externos usam as mesmas rotas, com uma chave de API (em Configurações → Chaves de API, só para o administrador).
  */
 export default function AutomacaoFiscal() {
-  const { ehAdmin } = useAuth()
   const [aba, setAba] = useState<Aba>('recibos')
-  const abas: [Aba, string][] = [['recibos', 'Recibos'], ['certidoes', 'Certidões (CND)'], ['caixa', 'Caixa postal fiscal'], ...(ehAdmin ? [['integracao', 'Integração'] as [Aba, string]] : [])]
+  const abas: [Aba, string][] = [['recibos', 'Recibos'], ['certidoes', 'Certidões (CND)'], ['caixa', 'Caixa postal fiscal']]
   return (
     <>
       <div className="barra"><h2>Automação fiscal</h2></div>
@@ -34,7 +32,6 @@ export default function AutomacaoFiscal() {
       {aba === 'recibos' && <Recibos />}
       {aba === 'certidoes' && <Certidoes />}
       {aba === 'caixa' && <Caixa />}
-      {aba === 'integracao' && ehAdmin && <Integracao />}
     </>
   )
 }
@@ -233,7 +230,7 @@ function Caixa() {
   )
 }
 
-function Integracao() {
+export function Integracao() {
   const [chaves, setChaves] = useState<ChaveIntegracao[]>([])
   const [nome, setNome] = useState('')
   const [nova, setNova] = useState<ChaveCriada | null>(null)
